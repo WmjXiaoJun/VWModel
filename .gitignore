@@ -1,0 +1,35 @@
+# environments / caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+_hf_cache/
+torchinductor_*/
+
+# data and large artifacts (kept locally, never pushed)
+data/
+out/
+_probe/
+_scratch/
+_tmp/
+*.npz
+*.bin
+*.blend1
+*.log
+MUJOCO_LOG.TXT
+tmp*.json
+_spacetest*
+
+# runs are ignored by default; only small, reviewable reports / results /
+# the released checkpoint are tracked.
+runs/*
+!runs/*.md
+!runs/core_bench_frozen.json
+!runs/bench_fast_*.json
+!runs/compare_*.json
+!runs/loop/
+runs/loop/*
+!runs/loop/best_v11/
+runs/loop/best_v11/*
+!runs/loop/best_v11/ckpt_final.pt
+!runs/loop/best_v11/score.json

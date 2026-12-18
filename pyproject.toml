@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vwmodel"
+version = "0.1.0"
+description = "Entity-vector structured world model (Blender / PyBullet ground truth)"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "scipy>=1.11", "pyyaml>=6.0", "tqdm>=4.66"]
+
+[tool.setuptools]
+packages = ["vwmodel", "vwmodel.factory", "vwmodel.factory.backends", "vwmodel.data", "vwmodel.models", "vwmodel.train", "vwmodel.eval", "vwmodel.plan", "vwmodel.render"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

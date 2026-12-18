@@ -1,0 +1,148 @@
+# ENTIA 下一阶段路线（2026-12-18 重校准）
+
+> 结论先行：**当前瓶颈不是模型容量，也不是“再加数据”，而是（1）长视界训练信号被损失截断/折扣，（2）模型没有任何显式的支撑/接触几何输入。**
+> 先把评测基准与训练信号修可信，再用 P1 几何特征 / P2 stride 两条可证伪路线推进；
+> 不预设指标会涨，每步都按冻结基准 + 逐场景配对 bootstrap 验收。
+
+## 0. 当前可信基线（本日重新固定）
+
+`runs/loop/best_v11/ckpt_final.pt`（= `runs/ft_longhz/ckpt_final.pt`，SHA-256 前缀 `667E2344C694478A`，1.69 M 参数）
+
+| 口径 | h6 | h24 | h60 | h120 |
+|---|---:|---:|---:|---:|
+| 72 个冻结场景 × 3 窗口，horizon=120（early-window，可快速对比） | 0.268 cm | 2.490 cm | **11.114 cm** | **24.320 cm** |
+| 每个 h 单独定窗口（per-h 3 窗口；h6 0.377 / h24 2.741 / h60 10.598 / h120 24.320） | 0.377 | 2.741 | **10.598** | **24.320** |
+
+- **`best_v11` 与 `ft_longhz` 是同一份权重**。历史里的 12.483 与 11.354/11.114 是同一模型换了窗口口径，不是“长视界微调失败”。从此只引用同一协议、同一份结果文件。
+- 旧 `core_bench.py` 用 Python `hash()` 播窗口种子（进程级加盐）→ 同一 checkpoint 跨进程可差 ~0.5 cm(h60) / ~0.8 cm(h120)。已修：CRC32/固定等距窗口；新增 `tools/bench_fast.py`（只读 72 条 episode，几秒出分数）与 `tools/compare_bench.py`（逐场景配对 bootstrap）。
+- `data/shards_big` 已清空，生产语料是 `data/shards_v11`（94,534 集，schema 1.1）；`core_bench` 默认根已改为 `data/shards_v11`，`load_model`/`ShardDataset` 会按 checkpoint/manifest 自动激活 schema。
+
+## 1. 已证伪 / 暂不再投入
+
+| 方向 | 结果 | 说明 |
+|---|---|---|
+| 加容量 | wide_s1（d=192,5层）h60 23.96；wide_s2 中断 h60 14.01 | 都未超过 11.11；容量不是当前主瓶颈 |
+| 模型汤 / 预测集成 | 更差 / −0.8% | 旧记录 |
+| 加同分布数据 / 高密度数据 | 9.4 万集后边际≈0；N 泛化 0.309→0.312 | 上限在模型/训练信号 |
+| 硬解析力先验 / 接触阻尼 / 手写 contact_solver | 单体推动好但整体退化；solver 真实堆叠发散 | 保留为以后成对冲量学习的对照，不直接接回 |
+| 直接替换成长视界 Huber+uniform+√h（本日实测） | `runs/lh_huber_v1` step100 h60 13.09/h120 31.08；`runs/lh_v2` step100 h60 14.12/h120 30.38 | 高 teacher-forcing 阶段 rot/lin/ang 项主导，早期精度被牺牲；不是最终结论，但**不能再只换一个 loss 跑 2000 步** |
+| 权重共享迭代 | 零样本 30.35→69.30→97.02 cm | 不做，除非重训 |
+
+**仍需读代码才能确认的两点**：11-15 之前 `--stride!=1` 的训练/验收因 `sample()` 默认 stride=1 失效，旧 stride4 loop 结果作废；本日已修 `sample(stride=None → self.stride)`，但 stride 实验尚未重跑。
+
+## 2. 本日最重要的诊断证据
+
+详见 [`runs/DIAGNOSIS_metrics.md`](runs/DIAGNOSIS_metrics.md) 与 [`runs/ARCHITECTURE_REVIEW.md`](runs/ARCHITECTURE_REVIEW.md)。
+
+1. **长视界梯度几乎为 0**：旧 `dynamics_loss`（γ=.85、cap=16、σ_inc=0.011824）下，61–120 步只占 loss 值 0.065%、loss 层梯度 0.004%、6 集 BPTT 参数梯度范数的 **0.17%**；pos 从 h=29 起 >50% 元素饱和、61–120 带饱和 81.8%。
+2. **误差集中在 pile 与“静态支撑上的运动”**：h120 位置误差质量 pile 占 58.3%（最差 5 个 episode 全是 pile，占 33.2%）；仅静态支撑接触的运动体占 29.9% 实体-步却占 58.2% 误差；body-body 接触仅 20.2%。z 方向只占平方误差 4.6%，不是穿地，而是水平滑移/滚动/分叉。
+3. **模型没有 pair 几何**：token 只有自身状态；contact head 的 pair 特征只在最后算辅助 logit，不回灌 dv。这是“静态支撑上的运动”误差的直接结构缺口。
+4. **评测/训练卫生问题**：counterfactual 的 ref/cf 抽不同随机窗口；rollout contact F1 只算最后 batch 的前 5 步；val loss 的 pos 尺度曾错 2.34 万倍且窗口不固定；stage2 存 EMA 却评估 online；输入特征未标准化；loss 分母含 static 实体。本日已修前四项中的主要部分（见 §5），其余列入 P5。
+
+## 3. 下一阶段路线（按优先级）
+
+### P0 — 评测与训练基座（已完成，后续所有实验的前提）
+
+- 冻结基准：72 episode × 3 窗口（`--horizon 120` 为快速对比口径；正式报数按 per-h 分别 benchmark）。
+- `tools/bench_fast.py` 已实现只读切片加载；`tools/compare_bench.py` 用 72 个 episode 均值做配对 bootstrap，报告均值差 95% CI 和 per-family。
+- **验收噪声**：h60 的逐场景 sd≈7.68 cm、SE≈0.9；不看单次总均值，必须看配对 CI、per-family，且 h6/h24 退化 <10%。<0.5 cm(h60)/<0.8 cm(h120) 的变化不叫提升。
+- 修过的评测 bug：hash 随机窗口、schema 自动切换、数据根、stride 默认覆盖、counterfactual 不同窗、contact F1 只算末 batch、evaluate 的 pos 尺度、增量写 history。
+- 修了但还没加测试/验收的：rollout contact F1（已改全 batch 全步聚合）— 需按新口径重跑 gate 才能引用新数字。
+
+### P1 — 支撑/接触几何特征（已实现；full 与 static-only 两轮 adapter 均未过 Go，暂停 additive 版本）
+
+- 新文件 `vwmodel/models/pair_features.py`：29 维逐实体摘要
+  - 静态支撑（14 维）：point-to-OBB 最近点 gap、支撑法线（局部系）、接触力臂、力臂×法线、摩擦、重力·法线、相对法向速度、软接触计数；
+  - 动态邻居（15 维）：最近邻居 gap、法线、力臂/力矩、相对速度、质量比、软接触计数。
+- `WorldModel(use_geom=True)`：`tok += gate * geom_nn(g)`，`geom_nn` 两个 Linear（约 21k 参数），**gate=1 + 最后一层零初始化 → 与 best_v11 数值等价热启动，且 adapter 从第 1 步就拿到梯度**。早期 gate=0 版本 100 步只爬到 -0.01，几何几乎没被用上，已淘汰。
+- 训练入口：`--geom`、独立学习率 `--geom-lr`（默认 `3e-4`；backbone 仍用 `--lr`），`cfg.use_geom` 落盘，`load_model` 自动识别。
+- 单元测试：`tests/test_pair_features.py`（地面/box gap≈0、法线 +z、力臂 -z；动态邻居 gap 0.3 m；mask/padding；零输出层等价 warm-start + 首步梯度）。
+- **Go 判据**：相对同起点 control，h60 ≥5% 且 72 场景配对 95% CI 不跨 0；pile/ramp/freefall 至少一族 h60 −10%；h6 退化 <10%；per-family collision/scatter/stack 不退化 >10%。
+- 若 P1a 成立 → P1b：PairBlock（static+dyn 边注意力/消息传递，约 +150–250k 参数），再考虑 P3 学习型成对冲量（含 static 支撑反力，gate=0，质量归一/Newton 3）。
+- 本日实测记录：
+  - `runs/lh_huber_v1`（旧 loss=Huber δ1、uniform+√h、h16→60、lr5e-5）step100：h60 13.089 / h120 31.083 → 退化。
+  - `runs/lh_v2`（Huber δ4、uniform、α=.75、h60→120、lr2e-5）step100：h60 14.123 / h120 30.375 → 退化。
+  - `runs/geom_v1`（同 LR 3e-5 给 backbone+geom，gate 100 步只到 -0.00055）step100：h60 15.419 / h120 38.013 → 训练配方退化，几何基本没激活。
+  - `runs/geom_v2`：backbone lr 1.2e-5、geom lr 5e-4、h24→60、300 步的对照，结果见 `runs/EXPERIMENT_LOG_2026-12-18.md`。
+  - `runs/geom_v3`（冻结 backbone，只训 21k 参数零输出 adapter）：step150 h60 **11.252**（+1.24%，配对 95% CI [−0.20, +0.49]）、h120 25.022（+2.9%，CI 含 0）。
+    - 分族：freefall h60 −7.1%（h120 −4.3%）、ramp h60 −6.1%（h120 −10.4%）、pile −1.5%；但 collision +12.5%、scatter +10.1%、stack +25.3%。
+    - 解读：静态支撑族的改善方向符合诊断，但 dynamic-contact/acted 族退化，整体无净收益、未过 Go；**不部署**。
+  - `runs/geom_v3_static`（`--geom-static-only --freeze-backbone`，只保留 14 维静态支撑特征，220 步）：
+    - step200 最佳：h6 0.265 / h24 2.419 / **h60 10.906**（−1.87%，配对 95% CI [−3.88, +0.17]%）/ h120 24.197（−0.5%，CI 含 0）；
+    - 分族：freefall −9.1%、pile −2.6%；collision +1.6%、ramp +0.1%、scatter +1.1%、stack +15.7%；
+    - step220 final：h60 10.989（−1.13%，CI 含 0）。
+    - 解读：去掉动态邻居特征后整体退化基本消失，是最接近提升的配置；但未达“≥5% 且配对 CI 不跨 0”的 Go 判据。
+      **P1a / P1a.1 均不部署、不上 P1b/P3；转 P2。**（原始：`runs/compare_geom3_static_200_h60.json`）
+
+### P2 — stride 2/4 微调（第二杠杆，需重跑）
+
+- 已修 `ShardDataset.sample` stride 默认；但 **core_bench/gate/counterfactual 的固定物理帧口径还未改造**（`core_bench` 仍 `STRIDE=1`），P2 开始前必须先支持 stride 并统一到“固定物理帧”基准。
+- 零样本探针（24 场景 start=0，h60）：stride1 30.35 → stride2 42.17 → stride4 65.50 cm；不能零样本换 stride，必须微调。
+- 建议：`stage2 --stride 2 --h-start 4 --h-end 16 --steps 500 --lr 3e-5`，再 `--h-start 8 --h-end 30 --steps 400 --lr 2e-5`；固定 60/120 物理帧口径对比。
+- Go：固定物理时间 h60 改善 ≥8–10%、h24 退化 <5%；No-go：<3%。
+
+### P3 — 学习型成对冲量（前提：P1 有信号）
+
+- 对每对 (i,j)（含 static 支撑）预测法向/切向冲量，按 `Δv_i += J_ij/m_i`、`Δv_j −= J_ij/m_j`；gate=0 初始化；不做手写几何 PGS。
+- 预期 pile/ramp h60 −10–20%，动量残差 −≥30%；无信号就停。
+
+### P5 — 输入/损失归一化等卫生项（与 P1/P2 单变量做）
+
+- 输入白化：pos/σ_pos、lin/σ_lin、ang/σ_ang；static half 用米/log；action `asinh(F/20)` 或 F/m·dt 通道；补 `--action-scale` CLI。
+- loss 的 valid 分母只算 dynamic；`entity_weight` 归一；stage2 加 support-gap/penetration；`clip_floor` 推理消融。
+- 这些是 1–5% 级收益，不能与 P1 同时改导致无法归因。
+
+## 4. 明确不做
+
+- 不再用旧 `core_longhz.json` 的 12.5 与 `bench_v2` 的 11.1 比；不把不同 horizon 的 h6/h24/h60 混用。
+- 不重做 capacity / soup / ensemble / 加同分布数据 / contact 权重提升 / 硬 action prior / 手写 solver / 纯权重共享迭代。
+- 不做任何 stride 未修的 stride 实验；不用 teacher-forced val loss 选模；不只看总均值而忽略 pile / per-family。
+- P1a 无 ≥5% 信号时，不上 P1b/P3。
+
+## 5. 已落地代码/文档清单
+
+| 文件 | 改动 |
+|---|---|
+| `vwmodel/eval/core_bench.py` | 稳定窗口、默认 `data/shards_v11`、3 窗口、per-family、per_episode、schema 自动 |
+| `vwmodel/eval/report.py` | 按 checkpoint 权重自动激活 schema 1.0/1.1 |
+| `vwmodel/data/dataset.py` | manifest 自动激活 schema；`sample(start=..., stride=None→self.stride)` |
+| `vwmodel/train/losses.py` | 新增 `loss_mode=huber`、`horizon_mode=uniform`、`horizon_scale=sqrt/power`、`horizon_alpha`；旧默认完全保留 |
+| `vwmodel/train/engine.py`, `stage2.py` | 透传新 loss 参数；每步写 history；支持 `--geom/--geom-lr`；cfg 记录 `use_geom` |
+| `vwmodel/models/pair_features.py`, `world_model.py` | 29 维支撑/接触几何 + 零输出层等价热启动（gate=1）；GEOM 参数独立 LR；`--freeze-backbone` 消融 |
+| `vwmodel/eval/counterfactual.py` | ref/cf 固定 `start=0` 同窗 |
+| `vwmodel/eval/rollout.py` | contact F1 聚合所有 batch 的每一步（旧代码只算最后一个 batch 的前 5 步） |
+| `tools/bench_fast.py`, `tools/compare_bench.py` | 只读 72 episode 的快速基准；配对 bootstrap 差值 CI |
+| `tests/test_losses.py`, `tests/test_pair_features.py` | 损失非饱和/梯度/尺度 + 几何 ground sanity + 零输出层等价 warm-start 与首步梯度 |
+
+## 6. 复现命令（PowerShell，工作目录为项目根）
+
+```powershell
+$env:PYTHONPATH = (Get-Location).Path
+
+# 快速冻结基准（几秒；输出含 per_episode）
+.\.venv\Scripts\python.exe tools\bench_fast.py runs/loop/best_v11/ckpt_final.pt --out runs/bench_fast_base.json
+
+# 两 checkpoint 配对 bootstrap（同 72 场景 × 同 3 窗口）
+.\.venv\Scripts\python.exe tools\compare_bench.py runs/bench_fast_base.json runs/bench_fast_candidate.json --metric h60_cm
+
+# 完整 core_bench（会加载全量 shards，慢；3 窗口 = [0,4,7] 对 horizon=120）
+.\.venv\Scripts\python.exe -m vwmodel.eval.core_bench runs/loop/best_v11/ckpt_final.pt --root data/shards_v11 --windows 3 --out runs/core_bench_v2.json
+
+# 新长视界损失示例（从 best_v11 微调；本日小步试验会退化，不要把此命令当已验证方案）
+.\.venv\Scripts\python.exe -m vwmodel.train.stage2 --root data/shards_v11 --out runs/lh_try --init runs/loop/best_v11/ckpt_final.pt --steps 300 --batch-size 8 --h-start 60 --h-end 120 --lr 2e-5 --gamma 1.0 --p-start 0.7 --p-end 0.0 --loss-mode huber --horizon-mode uniform --horizon-scale power --horizon-alpha 0.75 --huber-delta 4.0 --log-every 20 --save-every 100
+
+# 几何特征微调示例（独立 adapter LR）
+.\.venv\Scripts\python.exe -m vwmodel.train.stage2 --root data/shards_v11 --out runs/geom_try --init runs/loop/best_v11/ckpt_final.pt --steps 300 --batch-size 16 --h-start 24 --h-end 60 --lr 1.2e-5 --geom-lr 5e-4 --gamma 0.98 --p-start 0.8 --p-end 0.1 --geom --log-every 20 --save-every 50
+
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+## 7. 下一步顺序（基于 P1 两轮结果）
+
+1. **P2 stride 2 微调（当前最优先，约 1.5–2 小时）**：先改 `core_bench` / `tools/bench_fast.py` 为固定物理帧口径并支持 `--stride`，
+   再 `--stride 2` 两阶段微调（先 500 步 h4→16，再 400 步 h8→30，lr3e-5/2e-5）；判据 h60（固定物理帧）≥8–10% 改善、h24 退化 <5%。
+2. **P5 低风险卫生项（可与 P2 前置并行，单变量）**：输入白化（pos/lin/ang/action）、loss 分母只算 dynamic 实体、
+   support-gap/penetration、`clip_floor` 推理消融。目标 1–5%。
+3. **P1b PairBlock / P3 成对冲量**：只有在重新设计静态几何（例如 attention bias、passive-only）并出现 ≥5% 配对显著信号后才值得上；
+   当前 additive adapter 暂不继续。
+4. **长视界损失**：只在补齐短视界 anchor / horizon mixture 与按 `teacher_prob` 调权后再试一次；不再纯 uniform 网格搜索。

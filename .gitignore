@@ -7,11 +7,12 @@ _hf_cache/
 torchinductor_*/
 
 # data and large artifacts (kept locally, never pushed)
-data/
-out/
-_probe/
-_scratch/
-_tmp/
+# root-only so vwmodel/data/ (the Python data package) is tracked
+/data/
+/out/
+/_probe/
+/_scratch/
+/_tmp/
 *.npz
 *.bin
 *.blend1

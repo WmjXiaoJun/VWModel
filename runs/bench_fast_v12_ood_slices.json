@@ -1,0 +1,83 @@
+{
+ "n_per_axis": 6,
+ "horizon": 60,
+ "model_stride": 2,
+ "metric_stride": 2,
+ "overall": {
+  "h6_cm": 1.015,
+  "h24_cm": 6.134,
+  "h60_cm": 18.235
+ },
+ "by_axis": {
+  "action_3d": {
+   "h6_cm": 0.042,
+   "h24_cm": 1.394,
+   "h60_cm": 4.062
+  },
+  "action_multi": {
+   "h6_cm": 0.044,
+   "h24_cm": 0.687,
+   "h60_cm": 3.768
+  },
+  "action_scale": {
+   "h6_cm": 0.049,
+   "h24_cm": 1.709,
+   "h60_cm": 5.241
+  },
+  "density_stress": {
+   "h6_cm": 0.55,
+   "h24_cm": 4.299,
+   "h60_cm": 15.141
+  },
+  "gravity_double": {
+   "h6_cm": 2.712,
+   "h24_cm": 14.123,
+   "h60_cm": 42.465
+  },
+  "gravity_half": {
+   "h6_cm": 0.48,
+   "h24_cm": 6.111,
+   "h60_cm": 20.331
+  },
+  "gravity_tilt15": {
+   "h6_cm": 1.487,
+   "h24_cm": 9.064,
+   "h60_cm": 35.762
+  },
+  "gravity_zero": {
+   "h6_cm": 0.137,
+   "h24_cm": 0.995,
+   "h60_cm": 3.751
+  },
+  "material_high_friction": {
+   "h6_cm": 0.981,
+   "h24_cm": 7.634,
+   "h60_cm": 23.254
+  },
+  "material_high_restitution": {
+   "h6_cm": 0.733,
+   "h24_cm": 4.651,
+   "h60_cm": 20.784
+  },
+  "material_low_friction": {
+   "h6_cm": 1.819,
+   "h24_cm": 11.127,
+   "h60_cm": 27.192
+  },
+  "material_low_restitution": {
+   "h6_cm": 1.448,
+   "h24_cm": 7.034,
+   "h60_cm": 20.249
+  },
+  "material_wide_mass": {
+   "h6_cm": 0.853,
+   "h24_cm": 5.693,
+   "h60_cm": 13.226
+  },
+  "support_extra": {
+   "h6_cm": 2.874,
+   "h24_cm": 11.356,
+   "h60_cm": 20.064
+  }
+ }
+}

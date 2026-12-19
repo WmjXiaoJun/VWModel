@@ -89,11 +89,27 @@ def window_starts(tlen, horizon, n_windows=3):
     return [int(round(j * max_start / (k - 1))) for j in range(k)]
 
 
-def make_batch(data, idx, start, horizon):
-    sl = slice(start, start + horizon + 1)
+def metric_indices(h, model_stride, metric_stride):
+    """Indices into the predicted-step axis for physical frames m,2m,...,h."""
+    if h % metric_stride:
+        raise ValueError("horizon %d not divisible by metric_stride %d" % (h, metric_stride))
+    if metric_stride % model_stride:
+        raise ValueError("metric_stride must be a multiple of model_stride")
+    return [m // model_stride - 1 for m in range(metric_stride, h + 1, metric_stride)]
+
+
+def make_batch(data, idx, start, horizon, model_stride=1):
+    """Slice a physical-frame window; a stride-s model sees every s-th frame."""
+    frames = np.arange(start, start + horizon + 1, model_stride)
     sel = np.asarray(idx)
     def take(k):
-        a = data[k][sel, sl] if k in ("pos", "quat", "linvel", "angvel", "action", "glob", "time_mask") else data[k][sel]
+        if k in ("static", "entity_mask"):
+            a = data[k][sel]
+        else:
+            a = data[k][sel][:, frames]
+        if k == "glob":
+            a = a.copy()
+            a[..., schema.G_DT] = a[..., schema.G_DT] * model_stride
         return torch.from_numpy(np.ascontiguousarray(a))
     return {"pos": take("pos"), "quat": take("quat"), "linvel": take("linvel"),
             "angvel": take("angvel"), "action": take("action"), "glob": take("glob"),
@@ -101,28 +117,53 @@ def make_batch(data, idx, start, horizon):
             "entity_mask": take("entity_mask").bool()}
 
 
-def bench(ckpt, data, fams, keys, horizon=120, n_windows=3, device="cuda", bs=24):
+def bench(ckpt, data, fams, keys, horizon=120, n_windows=3, device="cuda",
+          bs=24, model_stride=1, metric_stride=1):
+    """Free-rollout MPJPE on a fixed physical-frame grid.
+
+    model_stride : physical frames advanced per model call (1 or 2; must divide
+                   every reported horizon).
+    metric_stride: physical frame spacing used for scoring.  For an A/B of a
+                   stride-2 model against the stride-1 baseline, pass
+                   metric_stride=2 to BOTH: baseline is then scored on frames
+                   2,4,...,h (identical to the stride-2 model's predictions).
+    """
+    if horizon % model_stride:
+        raise ValueError("horizon must be divisible by model_stride")
+    if metric_stride % model_stride:
+        raise ValueError("metric_stride must be a multiple of model_stride")
+    ck_cfg = torch.load(str(ckpt), map_location="cpu", weights_only=False).get("cfg", {})
+    ck_stride = int(ck_cfg.get("stride", 1))
+    if ck_stride != int(model_stride):
+        raise ValueError("checkpoint cfg.stride=%s but --model-stride=%s"
+                         % (ck_stride, model_stride))
     model = load_model(str(ckpt), device).eval()
     tlen = int(np.asarray(data["time_mask"]).sum(-1)[0])
-    per = {h: [] for h in MARKS if h <= horizon}
     records = []
     starts = window_starts(tlen, horizon, n_windows)
+    steps = horizon // model_stride
     for w, st in enumerate(starts):
         for a in range(0, len(keys), bs):
             idx = list(range(a, min(a + bs, len(keys))))
-            b = {k: v.to(device) for k, v in make_batch(data, idx, st, horizon).items()}
+            b = {k: v.to(device) for k, v in
+                 make_batch(data, idx, st, horizon, model_stride).items()}
             with torch.no_grad():
-                pred = model.rollout(b, horizon, teacher_prob=0.0)
+                pred = model.rollout(b, steps, teacher_prob=0.0)
             mask = b["entity_mask"].cpu().numpy()
-            gt = b["pos"][:, 1:horizon + 1].cpu().numpy()
+            gt = b["pos"][:, 1:].cpu().numpy()
             pp = pred["pos"].cpu().numpy()
             for j, ep_i in enumerate(idx):
                 rec = {"family": fams[ep_i], "seed": int(keys[ep_i][1]), "window": w}
                 for h in MARKS:
                     if h <= horizon:
-                        rec[h] = mpjpe_m(pp[j:j + 1, :h], gt[j:j + 1, :h], mask[j:j + 1])
+                        # physical frames metric_stride, 2*metric_stride, ..., h
+                        pick = metric_indices(h, model_stride, metric_stride)
+                        rec[h] = mpjpe_m(pp[j:j + 1, pick], gt[j:j + 1, pick],
+                                         mask[j:j + 1])
                 records.append(rec)
     res = {"n_scenes": len(keys), "n_windows": len(starts), "windows": starts,
+           "horizon": horizon, "model_stride": model_stride,
+           "metric_stride": metric_stride,
            "per_episode": {}}
     for h in MARKS:
         if h <= horizon:
@@ -149,13 +190,19 @@ def main():
     ap.add_argument("--root", default=str(ROOT / "data/shards_v11"))
     ap.add_argument("--horizon", type=int, default=120)
     ap.add_argument("--windows", type=int, default=3)
+    ap.add_argument("--model-stride", type=int, default=1,
+                    help="physical frames per model call (stride-2 model=2)")
+    ap.add_argument("--metric-stride", type=int, default=1,
+                    help="score on frames m, 2m, ...; use 2 for both sides of a stride-2 A/B")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", default="runs/bench_fast.json")
     a = ap.parse_args()
     data, fams, keys = load_frozen(a.root)
     rows = {}
     for ck in a.ckpt:
-        rows[ck] = bench(ck, data, fams, keys, a.horizon, a.windows, a.device)
+        rows[ck] = bench(ck, data, fams, keys, a.horizon, a.windows, a.device,
+                         model_stride=a.model_stride,
+                         metric_stride=a.metric_stride)
         print(ck, {k: v for k, v in rows[ck].items() if k != "per_episode"}, flush=True)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(rows, indent=1), encoding="utf-8")

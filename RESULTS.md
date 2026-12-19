@@ -1,5 +1,11 @@
 # 验收结果（设计文档 9.2）— 7/7 通过
 
+> ⚠️ **2026-12-19 正确性声明**：本文件记录的是历史实验过程，其中依赖 `--stride != 1` 的训练/验收
+> 结果受到旧 `ShardDataset.sample(stride=1)` 默认值 bug 的影响，**不能作为当前模型的验收依据**。
+> 当前可复现基线与验证见 [runs/VERIFICATION.md](runs/VERIFICATION.md)、[NEXT_STAGE.md](NEXT_STAGE.md)：
+> 冻结 72 集 h60=11.114 cm，独立审计集 h60=13.883 cm，硬契约 15/15。
+> 尤其是下面提到的 h60=3.6 cm / 7/7，不要引用为当前模型的有效数字。
+
 > 最终模型：`runs/stage2s4/ckpt_final.pt`（stride=4，每次前向推进 4 个物理帧）
 > 数据：9669 集 MuJoCo 真值轨迹（QA 通过率 ~84%），32 实体 padding，60 Hz
 > 模型：Set Transformer（d=128, 4×ISAB, 1.8 M 参数）+ 物理积分器 + 接触头

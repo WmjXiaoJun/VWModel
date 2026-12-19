@@ -1,0 +1,154 @@
+{
+ "date": "2026-12-19",
+ "ckpt": "runs/loop/best_v12/ckpt_final.pt",
+ "model_stride": 2,
+ "metric_stride": 2,
+ "ckpt_sha256": "9abc42ec6523021ed1f945133a222dc09efb33a93de439f11ba5fd9795b9683b",
+ "params": 1691911,
+ "scope": "Verification is domain-scoped: hard contract checks + held-out statistical accuracy; no finite test can prove universal correctness of a learned approximate simulator.",
+ "checks": [
+  {
+   "name": "checkpoint_contract",
+   "status": "PASS",
+   "detail": "d=128 layers=4 static_dim=15 params=1691911 stride=2"
+  },
+  {
+   "name": "frozen_split_is_held_out",
+   "status": "PASS",
+   "detail": "n=72, all val bucket 90-94 (train is 0-89): True"
+  },
+  {
+   "name": "rollout_shapes_finite",
+   "status": "PASS",
+   "detail": "shape=(8, 15, 32, 3) finite=True"
+  },
+  {
+   "name": "unit_quaternions",
+   "status": "PASS",
+   "detail": "max |norm-1| = 1.19e-07"
+  },
+  {
+   "name": "static_bodies_locked",
+   "status": "PASS",
+   "detail": "pos=0.0e+00 quat=0.0e+00 linvel=0.0e+00"
+  },
+  {
+   "name": "rollout_deterministic",
+   "status": "PASS",
+   "detail": "exact bitwise equality on repeated call"
+  },
+  {
+   "name": "teacher_forcing_equivalence",
+   "status": "PASS",
+   "detail": "max pos diff 1.19e-07"
+  },
+  {
+   "name": "masked_slots_do_not_leak",
+   "status": "PASS",
+   "detail": "max diff on valid entities after corrupting masked padding 0.00e+00"
+  },
+  {
+   "name": "permutation_equivariance",
+   "status": "PASS",
+   "detail": "max diff after unpermute 2.68e-07"
+  },
+  {
+   "name": "free_rollout_future_state_independence",
+   "status": "PASS",
+   "detail": "max diff after corrupting future states 0.00e+00"
+  },
+  {
+   "name": "action_changes_prediction",
+   "status": "PASS",
+   "detail": "episode=41 max action=351.2 N, max pos diff=1.0077 m"
+  },
+  {
+   "name": "fast_reader_matches_npz",
+   "status": "PASS",
+   "detail": "5 arrays compared on freefall:15055932"
+  },
+  {
+   "name": "metric_manual_equivalence",
+   "status": "PASS",
+   "detail": "mpjpe_m=0.00775212 manual=0.00775212"
+  },
+  {
+   "name": "benchmark_reproducible_from_frozen_json",
+   "status": "PASS",
+   "detail": "all 72 per-episode values match stored JSON: True"
+  }
+ ],
+ "n_fail": 0,
+ "all_pass": true,
+ "metrics": {
+  "benchmark": {
+   "protocol": "72 frozen episodes x 3 windows, horizon=120 early-window, model_stride=2, metric_stride=2",
+   "h6_cm": 0.345,
+   "h24_cm": 2.481,
+   "h60_cm": 10.636,
+   "h120_cm": 22.968,
+   "by_family": {
+    "collision": {
+     "h6_cm": 0.166,
+     "h24_cm": 1.741,
+     "h60_cm": 6.733,
+     "h120_cm": 14.076
+    },
+    "freefall": {
+     "h6_cm": 0.227,
+     "h24_cm": 2.749,
+     "h60_cm": 16.536,
+     "h120_cm": 31.786
+    },
+    "pile": {
+     "h6_cm": 0.665,
+     "h24_cm": 4.378,
+     "h60_cm": 17.527,
+     "h120_cm": 45.699
+    },
+    "ramp": {
+     "h6_cm": 0.213,
+     "h24_cm": 1.754,
+     "h60_cm": 8.401,
+     "h120_cm": 20.545
+    },
+    "scatter": {
+     "h6_cm": 0.675,
+     "h24_cm": 3.452,
+     "h60_cm": 11.38,
+     "h120_cm": 18.144
+    },
+    "stack": {
+     "h6_cm": 0.122,
+     "h24_cm": 0.81,
+     "h60_cm": 3.241,
+     "h120_cm": 7.556
+    }
+   },
+   "h60_ci95_cm": [
+    8.999,
+    12.411
+   ]
+  }
+ },
+ "ood_probe": {
+  "probe": "single box free-fall in open space for 1 s (only 2 entities; outside the 10-30-object training distribution)",
+  "cases": [
+   {
+    "z0_m": 5.0,
+    "predicted_z_m": 0.102,
+    "analytic_freefall_z_m": 0.095,
+    "predicted_drop_m": 4.898,
+    "analytic_drop_m": 4.905
+   },
+   {
+    "z0_m": 20.0,
+    "predicted_z_m": 14.911,
+    "analytic_freefall_z_m": 15.095,
+    "predicted_drop_m": 5.089,
+    "analytic_drop_m": 4.905
+   }
+  ],
+  "verdict": "These finite probes do not establish OOD correctness; the model is only validated inside the training distribution."
+ }
+}

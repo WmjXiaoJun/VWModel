@@ -1,0 +1,83 @@
+{
+ "name": "ENTIA-3s2 (stride-2 fine-tune of ENTIA-3)",
+ "base": "runs/loop/best_v11/ckpt_final.pt",
+ "stride": 2,
+ "path": "runs\\loop\\best_v12\\ckpt_final.pt",
+ "sha256": "9abc42ec6523021ed1f945133a222dc09efb33a93de439f11ba5fd9795b9683b",
+ "training": {
+  "stageA": "runs/stride2_s1: h4->16 calls, 500 steps, lr3e-5, gamma .98, p .9->.15; stride2",
+  "stageB": "runs/stride2_s2: h8->30 calls, 400 steps, lr2e-5, p .85->.15; init stageA"
+ },
+ "frozen_h120_early_matched_even_grid": {
+  "baseline": {
+   "h6_cm": 0.321,
+   "h24_cm": 2.633,
+   "h60_cm": 11.33,
+   "h120_cm": 24.524
+  },
+  "candidate": {
+   "h6_cm": 0.345,
+   "h24_cm": 2.481,
+   "h60_cm": 10.636,
+   "h120_cm": 22.968
+  },
+  "h60_pct": -6.125,
+  "h60_ci95_pct": [
+   -9.578,
+   -2.442
+  ],
+  "h120_pct": -6.345,
+  "h120_ci95_pct": [
+   -9.99,
+   -2.608
+  ],
+  "wins_h60": 56,
+  "losses_h60": 16
+ },
+ "frozen_h60_full_windows": {
+  "baseline": {
+   "h6_cm": 0.682,
+   "h24_cm": 3.481,
+   "h60_cm": 10.793
+  },
+  "candidate": {
+   "h6_cm": 0.675,
+   "h24_cm": 3.249,
+   "h60_cm": 9.881
+  },
+  "h60_pct": -8.456,
+  "h60_ci95_pct": [
+   -10.31,
+   -6.63
+  ],
+  "wins_h60": 67,
+  "losses_h60": 5
+ },
+ "independent_audit_matched_even_grid_102_scenes": {
+  "baseline": {
+   "h6_cm": 0.443,
+   "h24_cm": 3.567,
+   "h60_cm": 14.152,
+   "h120_cm": 32.099
+  },
+  "candidate": {
+   "h6_cm": 0.491,
+   "h24_cm": 3.432,
+   "h60_cm": 13.453,
+   "h120_cm": 30.304
+  },
+  "h60_pct": -4.937,
+  "h60_ci95_pct": [
+   -9.288,
+   -0.728
+  ],
+  "h120_pct": -5.593,
+  "h120_ci95_pct": [
+   -10.097,
+   -1.294
+  ]
+ },
+ "hard_contract": "14/14 PASS",
+ "verification_report": "runs/VERIFICATION_STRIDE2.md",
+ "note": "P2 pass: best candidate on two matched fixed-physical-frame protocols and independent audit; frozen benchmark overstates effect vs audit. Not a universal physics engine."
+}

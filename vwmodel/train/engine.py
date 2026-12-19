@@ -179,14 +179,14 @@ def train_stage1(root: str, out_dir: str, steps: int = 2000, batch_size: int = 1
                                     window=window, gravity_prior=gravity_prior,
                                     action_scale=action_scale, action_prior=action_prior,
                                     contact_force_gate=contact_force_gate,
-                                    use_geom=use_geom)},
+                                    use_geom=use_geom, stride=stride)},
                        out / "ckpt_last.pt")
     torch.save({"model": model.state_dict(),
                 "cfg": dict(d=d, layers=layers, heads=heads, inducing=inducing, window=window,
                             gravity_prior=gravity_prior, action_scale=action_scale,
                             action_prior=action_prior,
                             contact_force_gate=contact_force_gate,
-                            use_geom=use_geom)},
+                            use_geom=use_geom, stride=stride)},
                out / "ckpt_final.pt")
     (out / "history.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
     return {"model": model, "history": history}

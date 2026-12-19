@@ -138,7 +138,12 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
                 action_prior=action_prior, action_scale=action_scale,
                 contact_force_gate=contact_force_gate,
                 contact_friction=contact_friction, use_geom=use_geom,
-                geom_static_only=geom_static_only)},
+                geom_static_only=geom_static_only, stride=stride,
+                loss_mode=loss_mode, horizon_mode=horizon_mode,
+                horizon_scale=horizon_scale, horizon_alpha=horizon_alpha,
+                huber_delta=huber_delta, acted_weight=acted_weight,
+                h_start=h_start, h_end=h_end, steps=steps, lr=lr, gamma=gamma,
+                p_start=p_start, p_end=p_end, contact_weight=contact_weight)},
                 out / "ckpt_last.pt")
     sd = ema.state_dict() if ema is not None else model.state_dict()
     torch.save({"model": sd, "cfg": dict(
@@ -146,7 +151,12 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
         gravity_prior=gravity_prior, action_prior=action_prior,
         action_scale=action_scale, contact_friction=contact_friction,
         contact_force_gate=contact_force_gate, use_geom=use_geom,
-        geom_static_only=geom_static_only)},
+        geom_static_only=geom_static_only, stride=stride,
+        loss_mode=loss_mode, horizon_mode=horizon_mode,
+        horizon_scale=horizon_scale, horizon_alpha=horizon_alpha,
+        huber_delta=huber_delta, acted_weight=acted_weight,
+        h_start=h_start, h_end=h_end, steps=steps, lr=lr, gamma=gamma,
+        p_start=p_start, p_end=p_end, contact_weight=contact_weight)},
         out / "ckpt_final.pt")
     (out / "history.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
     return {"model": model, "history": history}

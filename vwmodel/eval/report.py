@@ -41,7 +41,10 @@ def load_model(ckpt: str, device: str = "cpu"):
     missing, unexpected = model.load_state_dict(ck["model"], strict=False)
     if unexpected:
         raise RuntimeError(f"unexpected keys in {ckpt}: {sorted(unexpected)}")
-    return model.to(device).eval()
+    model = model.to(device).eval()
+    # checkpoint-side metadata: physical frames advanced per model call
+    model.stride = int(cfg.get("stride", 1))
+    return model
 
 
 def build_report(ckpt: str, root: str = "data/shards", device: str = "cpu",

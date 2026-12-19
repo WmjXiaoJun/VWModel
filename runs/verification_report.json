@@ -1,0 +1,278 @@
+{
+ "date": "2026-12-19",
+ "ckpt": "D:\\BaiduSyncdisk\\wmj_work\\XJ\\VWModel\\runs\\loop\\best_v11\\ckpt_final.pt",
+ "model_stride": 1,
+ "metric_stride": 1,
+ "ckpt_sha256": "667e2344c694478a0e882a53a3c7576ccb18c8ff23712151a74be5d9094a9b0a",
+ "params": 1691911,
+ "scope": "Verification is domain-scoped: hard contract checks + held-out statistical accuracy; no finite test can prove universal correctness of a learned approximate simulator.",
+ "checks": [
+  {
+   "name": "checkpoint_contract",
+   "status": "PASS",
+   "detail": "d=128 layers=4 static_dim=15 params=1691911 stride=1"
+  },
+  {
+   "name": "frozen_split_is_held_out",
+   "status": "PASS",
+   "detail": "n=72, all val bucket 90-94 (train is 0-89): True"
+  },
+  {
+   "name": "rollout_shapes_finite",
+   "status": "PASS",
+   "detail": "shape=(8, 30, 32, 3) finite=True"
+  },
+  {
+   "name": "unit_quaternions",
+   "status": "PASS",
+   "detail": "max |norm-1| = 1.19e-07"
+  },
+  {
+   "name": "static_bodies_locked",
+   "status": "PASS",
+   "detail": "pos=0.0e+00 quat=0.0e+00 linvel=0.0e+00"
+  },
+  {
+   "name": "rollout_deterministic",
+   "status": "PASS",
+   "detail": "exact bitwise equality on repeated call"
+  },
+  {
+   "name": "teacher_forcing_equivalence",
+   "status": "PASS",
+   "detail": "max pos diff 5.96e-08"
+  },
+  {
+   "name": "masked_slots_do_not_leak",
+   "status": "PASS",
+   "detail": "max diff on valid entities after corrupting masked padding 0.00e+00"
+  },
+  {
+   "name": "permutation_equivariance",
+   "status": "PASS",
+   "detail": "max diff after unpermute 2.98e-07"
+  },
+  {
+   "name": "free_rollout_future_state_independence",
+   "status": "PASS",
+   "detail": "max diff after corrupting future states 0.00e+00"
+  },
+  {
+   "name": "action_changes_prediction",
+   "status": "PASS",
+   "detail": "episode=41 max action=351.2 N, max pos diff=0.9147 m"
+  },
+  {
+   "name": "fast_reader_matches_npz",
+   "status": "PASS",
+   "detail": "5 arrays compared on freefall:15055932"
+  },
+  {
+   "name": "metric_manual_equivalence",
+   "status": "PASS",
+   "detail": "mpjpe_m=0.00252799 manual=0.00252799"
+  },
+  {
+   "name": "benchmark_reproducible_from_frozen_json",
+   "status": "PASS",
+   "detail": "all 72 per-episode values match stored JSON: True"
+  },
+  {
+   "name": "heldout_audit_completed",
+   "status": "PASS",
+   "detail": "102 scenes, h60=13.883 cm (frozen=11.114)"
+  }
+ ],
+ "n_fail": 0,
+ "all_pass": true,
+ "metrics": {
+  "benchmark": {
+   "protocol": "72 frozen episodes x 3 windows, horizon=120 early-window, model_stride=1, metric_stride=1",
+   "h6_cm": 0.268,
+   "h24_cm": 2.49,
+   "h60_cm": 11.114,
+   "h120_cm": 24.32,
+   "by_family": {
+    "collision": {
+     "h6_cm": 0.141,
+     "h24_cm": 1.566,
+     "h60_cm": 6.358,
+     "h120_cm": 13.021
+    },
+    "freefall": {
+     "h6_cm": 0.221,
+     "h24_cm": 2.968,
+     "h60_cm": 17.671,
+     "h120_cm": 33.75
+    },
+    "pile": {
+     "h6_cm": 0.582,
+     "h24_cm": 4.754,
+     "h60_cm": 19.048,
+     "h120_cm": 46.999
+    },
+    "ramp": {
+     "h6_cm": 0.172,
+     "h24_cm": 1.726,
+     "h60_cm": 8.784,
+     "h120_cm": 24.822
+    },
+    "scatter": {
+     "h6_cm": 0.363,
+     "h24_cm": 3.022,
+     "h60_cm": 10.79,
+     "h120_cm": 17.407
+    },
+    "stack": {
+     "h6_cm": 0.128,
+     "h24_cm": 0.906,
+     "h60_cm": 4.035,
+     "h120_cm": 9.919
+    }
+   },
+   "h60_ci95_cm": [
+    9.411,
+    12.917
+   ]
+  },
+  "heldout_audit": {
+   "protocol": "6 new val episodes per family x 17 families (frozen 72 excluded); 3 windows, horizon=120; model_stride=1, metric_stride=1",
+   "n_scenes": 102,
+   "n_windows": 3,
+   "h6_cm": 0.368,
+   "h24_cm": 3.38,
+   "h60_cm": 13.883,
+   "h120_cm": 31.82,
+   "by_family": {
+    "avalanche": {
+     "h6_cm": 1.279,
+     "h24_cm": 9.928,
+     "h60_cm": 27.562,
+     "h120_cm": 70.965
+    },
+    "billiards": {
+     "h6_cm": 0.111,
+     "h24_cm": 0.891,
+     "h60_cm": 2.691,
+     "h120_cm": 7.513
+    },
+    "bowling": {
+     "h6_cm": 0.127,
+     "h24_cm": 1.825,
+     "h60_cm": 13.497,
+     "h120_cm": 27.782
+    },
+    "collision": {
+     "h6_cm": 0.139,
+     "h24_cm": 1.646,
+     "h60_cm": 8.924,
+     "h120_cm": 23.017
+    },
+    "counterfactual": {
+     "h6_cm": 0.355,
+     "h24_cm": 3.208,
+     "h60_cm": 16.271,
+     "h120_cm": 35.7
+    },
+    "domino": {
+     "h6_cm": 0.115,
+     "h24_cm": 0.741,
+     "h60_cm": 2.446,
+     "h120_cm": 5.759
+    },
+    "freefall": {
+     "h6_cm": 0.209,
+     "h24_cm": 2.687,
+     "h60_cm": 18.674,
+     "h120_cm": 36.972
+    },
+    "furniture": {
+     "h6_cm": 0.903,
+     "h24_cm": 8.902,
+     "h60_cm": 21.708,
+     "h120_cm": 46.822
+    },
+    "gap": {
+     "h6_cm": 0.057,
+     "h24_cm": 1.946,
+     "h60_cm": 14.62,
+     "h120_cm": 34.599
+    },
+    "ledge": {
+     "h6_cm": 0.273,
+     "h24_cm": 3.702,
+     "h60_cm": 17.426,
+     "h120_cm": 43.421
+    },
+    "pile": {
+     "h6_cm": 0.359,
+     "h24_cm": 3.149,
+     "h60_cm": 15.492,
+     "h120_cm": 41.255
+    },
+    "ramp": {
+     "h6_cm": 0.151,
+     "h24_cm": 1.543,
+     "h60_cm": 7.895,
+     "h120_cm": 22.175
+    },
+    "scatter": {
+     "h6_cm": 0.438,
+     "h24_cm": 4.112,
+     "h60_cm": 21.83,
+     "h120_cm": 45.8
+    },
+    "shelf": {
+     "h6_cm": 0.819,
+     "h24_cm": 4.499,
+     "h60_cm": 13.763,
+     "h120_cm": 28.776
+    },
+    "stack": {
+     "h6_cm": 0.124,
+     "h24_cm": 0.982,
+     "h60_cm": 5.142,
+     "h120_cm": 15.373
+    },
+    "stairs": {
+     "h6_cm": 0.521,
+     "h24_cm": 4.254,
+     "h60_cm": 10.664,
+     "h120_cm": 18.154
+    },
+    "table": {
+     "h6_cm": 0.274,
+     "h24_cm": 3.442,
+     "h60_cm": 17.412,
+     "h120_cm": 36.863
+    }
+   },
+   "core6_h60_cm": 12.993,
+   "other11_h60_cm": 14.369,
+   "h60_ci95_cm": [
+    12.084,
+    15.685
+   ]
+  }
+ },
+ "ood_probe": {
+  "probe": "single box free-fall in open space for 1 s (only 2 entities; outside the 10-30-object training distribution)",
+  "cases": [
+   {
+    "z0_m": 5.0,
+    "predicted_z_m": 0.095,
+    "analytic_freefall_z_m": 0.095,
+    "predicted_drop_m": 4.905,
+    "analytic_drop_m": 4.905
+   },
+   {
+    "z0_m": 20.0,
+    "predicted_z_m": 14.709,
+    "analytic_freefall_z_m": 15.095,
+    "predicted_drop_m": 5.291,
+    "analytic_drop_m": 4.905
+   }
+  ],
+  "verdict": "These finite probes do not establish OOD correctness; the model is only validated inside the training distribution."
+ }
+}

@@ -4,57 +4,62 @@
 
 代码包名仍是 vwmodel。
 
-**当前发布版：ENTIA-3**（`runs/loop/best_v11/ckpt_final.pt`）
+**当前最佳：ENTIA-3s2**（`runs/loop/best_v12/ckpt_final.pt`，2026-12-19，stride=2）
 · 4 种形状（box / sphere / cylinder / capsule）· schema v1.1 · 9.4 万集语料
-· 15 个场景族（含家具 / 台阶 / 货架 / 悬空平台）
+· 15 个场景族（含家具 / 台阶 / 货架 / 悬空平台）· 1.69 M 参数
+· **每次前向推进 2 个物理帧（1/30 s）；30 次调用 = 1 秒**，`world.stride == 2`
 
-| 指标 | 实测 | 门槛 |
-|---|---|---|
-| 单步 MPJPE | **0.94 mm** | < 5 |
-| h6 | **0.17 cm** | < 2 |
-| h60（1 秒） | **3.6 cm** | < 10 |
-| 稳定视界 | **120 帧** | > 90 |
-| 接触 F1 | **0.92** | > 0.85 |
-| 反事实 ρ | **0.97** | > 0.80 |
-| N 泛化（12–20 → 20–28 体） | 0.30（门槛 0.30，**卡线**） | < 0.30 |
+旧基线 **ENTIA-3**（`runs/loop/best_v11/ckpt_final.pt`，stride=1，每次 1 帧）保留作为对照。
+两个模型都在同一批冻结 72 场景、3 个窗口、**同一偶数物理帧网格**（2,4,…,h）上评分：
 
-冻结基准（72 个固定场景，跨轮可复现）：h6 **0.28 cm** · h60 **11.4 cm** · h120 **26.4 cm**。
-详见 [RESULTS.md](RESULTS.md)。
+| 口径 | ENTIA-3 基线 | ENTIA-3s2 新最佳 | 变化（配对 bootstrap 95% CI） |
+|---|---|---|---|
+| 冻结基准 horizon=120 early：h6 / h24 / h60 / h120 | .321 / 2.633 / 11.330 / 24.524 | .345 / 2.481 / **10.636** / **22.968** | h60 **−6.1%** [−9.6, −2.4]；h120 **−6.3%** [−10.0, −2.6] |
+| 冻结基准 horizon=60 全窗口：h6 / h24 / h60 | .682 / 3.481 / 10.793 | .675 / 3.249 / **9.881** | h60 **−8.5%** [−10.3, −6.6]，67 胜 5 负 |
+| 独立审计集（17 族×6 集，排除冻结 72；同偶数帧）h60 / h120 | 14.152 / 32.099 | **13.453** / **30.304** | h60 **−4.9%** [−9.3, −0.7]；h120 −5.6% |
+| 硬契约（无泄漏/等变/mask/静态锁定/确定性/基准复现） | 15/15 PASS | 14/14 PASS（同检查，无审计） | — |
 
-> **2026-12-18 重新校准（先看这个）**：`core_bench` 曾用 Python `hash()` 随机窗口（跨进程会变），
-> 现已固定为 72 个冻结 episode × 3 个等距窗口，且默认读取 `data/shards_v11`。同一份 ENTIA-3
-> 权重在 horizon=120 early-window 口径下为 **h6 0.268 / h24 2.490 / h60 11.114 / h120 24.320 cm**
-> （per-h 独立窗口的 h60 为 10.598 cm）。`runs/loop/best_v11` 与 `runs/ft_longhz` 是同一份权重。
-> 本轮没有超过该基线；失败的损失试验、已修 bug、新几何特征与下一步 P1/P2 路线见
+> 约束：h6（前 2–6 帧）在新最佳上变差约 7%（.321→.345），h24 与 h60 改善；碰撞/scatter 在
+> 部分口径变差约 4–7%。**这是有统计显著性的净改善，不是每个族都变好，也不是通用物理引擎。**
+> 旧 ENTIA-3 的冻结全帧 h60 是 11.114 cm（matched even-grid 为 11.330）；不要混用两种口径。
+> 详见 [runs/VERIFICATION_STRIDE2.md](runs/VERIFICATION_STRIDE2.md)、`runs/loop/best_v12/score.json`。
+
+> ⚠️ **旧版 7/7 验收表已作废**：其中 h60=3.6 cm 等数字来自 stride=4 验收；当时
+> `ShardDataset.sample()` 的 stride 默认 bug 使采样/评测实际按 stride=1 跑、却按 4 倍物理帧计数
+> （gate 的 h60 只到约 15 帧），因此不能作为模型正确性证据。历史记录保留在
+> [RESULTS.md](RESULTS.md) 仅供考古。2026-12-18 的完整诊断/失败试验见
 > [NEXT_STAGE.md](NEXT_STAGE.md)、[runs/DIAGNOSIS_metrics.md](runs/DIAGNOSIS_metrics.md)、
-> [runs/ARCHITECTURE_REVIEW.md](runs/ARCHITECTURE_REVIEW.md)、
-> [runs/EXPERIMENT_LOG_2026-12-18.md](runs/EXPERIMENT_LOG_2026-12-18.md)。
+> [runs/ARCHITECTURE_REVIEW.md](runs/ARCHITECTURE_REVIEW.md)、[runs/EXPERIMENT_LOG_2026-12-18.md](runs/EXPERIMENT_LOG_2026-12-18.md)。
+
+> **“完全正确”不可证**：`tools/verify_model.py` 把正确性拆成硬契约（15/15 PASS）、冻结/审计集统计精度、
+> 明确 OOD 边界。训练分布外的通用物理正确性不能保证；审计集误差显著高于冻结基准，说明冻结 72 集偏容易。
+> **ENTIA 不是 JEPA**：它预测显式物理状态（pos/quat/vel + 接触），不是在表征空间做 EMA target 预测；
+> 区别与可行的 JEPA 辅助正则见 [JEPA_VS_ENTIA.md](JEPA_VS_ENTIA.md)。
 
 ## 0. 直接用起来（模型 API）
 
     from vwmodel.api import WorldModel
     import numpy as np
 
-    world = WorldModel.load("runs/loop/best_v11/ckpt_final.pt")   # schema 自动切换
+    world = WorldModel.load("runs/loop/best_v12/ckpt_final.pt")   # stride=2, schema 自动切换
     scene = world.new_scene([
         dict(type="dynamic", shape="capsule", half=(0.08, 0.08, 0.2), mass=0.4,
              friction=0.6, restitution=0.2, pos=(0.0, 0.0, 0.5)),
         dict(type="static",  shape="box", half=(2.0, 2.0, 0.05), pos=(0.0, 0.0, -0.05)),
     ])
-    acts = np.zeros((60, 2, 6), np.float32)
+    acts = np.zeros((30, 2, 6), np.float32)
     acts[:, 0, 0] = 12.0                     # 对第 0 个实体持续施加 12 N 的 x 向力
-    out = world.rollout(scene, actions=acts, steps=60)   # 60 步 = 60 帧 = 1 s
-    pos = out["pos"][0]                      # [60, n, 3]
+    out = world.rollout(scene, actions=acts, steps=30)   # stride=2：30 步 = 60 帧 = 1 s
+    pos = out["pos"][0]                      # [30, n, 3]
 
-**一次前向推进 1 个物理帧（1/60 s）**——不是 4 帧。
+**当前最佳每次前向推进 2 个物理帧（1/30 s）**，`world.stride == 2`；旧 ENTIA-3 为 1 帧/次。
 
 冒烟测试：`.venv\Scripts\python.exe -m vwmodel.api`
 
-**精度边界（务必先看）**：在训练分布内（10–30 个物体、常见场景族），
-1 秒误差约 **1–4 cm**，2 秒约 **26 cm**。误差随时间超线性增长且带符号均值≈0，
-即**发散**而非系统偏差——单模型无法再靠调参消除。
-手搓的、与训练分布差异很大的场景（例如只有一个物体自由落体）会明显偏慢：
-模型依赖训练分布里的场景统计，**不是通用物理引擎**。
+**精度边界（务必先看）**：在训练分布内（10–30 个物体、常见场景族），当前最佳的
+冻结基准 h60=**10.64 cm**、h120=**22.97 cm**；独立审计集 h60=**13.45 cm**、h120=**30.30 cm**。
+误差随时间超线性增长且带符号均值≈0，即**发散**而非系统偏差——单模型无法再靠调参消除。
+模型依赖训练分布里的场景统计：**不是通用物理引擎**，OOD 不能保证（少数合成探针正常 ≠ OOD 正确）。
 
 ## 0.1 演示与看板
 

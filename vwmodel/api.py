@@ -25,27 +25,27 @@ from vwmodel.eval.report import load_model
 class WorldModel:
     """Thin, documented wrapper over the trained network + integrator."""
 
-    def __init__(self, model, device: str = "cuda"):
+    def __init__(self, model, device: str = "cuda", stride: int = 1):
         self._m = model
         self.device = device
-        # measured: the network advances ONE 60 Hz frame per call (stage2 samples
-        # consecutive frames; dt=1 travels in glob[G_DT]).  Every rollout step is
-        # therefore 1/60 s and errors accumulate fast -- see ERROR ENVELOPE below.
-        self.stride = 1
+        # A stride-k checkpoint advances k 60 Hz frames per call (dt=k travels
+        # in glob[G_DT]).  ENTIA-3 uses stride 1; stride-2 fine-tunes use 2.
+        self.stride = int(stride)
 
     # ------------------------------------------------------------------ load
     @classmethod
     def load(cls, ckpt: str, device: str = "cuda") -> "WorldModel":
         """Load a checkpoint and switch the schema to the version it was trained on."""
         import torch
-        ck = torch.load(ckpt, map_location="cpu")
+        ck = torch.load(ckpt, map_location="cpu", weights_only=False)
         w = ck["model"].get("entity_in.0.weight")
         if w is not None:
             # input = static + rot6(6) + pos(3) + lin(3) + ang(3) + action(6)
             static_dim = int(w.shape[1]) - 6 - 3 - 3 - 3 - 6
             schema.activate("1.1" if static_dim >= 15 else "1.0")
+        stride = int(ck.get("cfg", {}).get("stride", 1))
         del ck
-        return cls(load_model(ckpt, device), device)
+        return cls(load_model(ckpt, device), device, stride)
 
     # ----------------------------------------------------------------- scene
     def new_scene(self, entities: list[dict]) -> dict:
@@ -126,8 +126,8 @@ def example() -> None:
     """Smoke test: build a scene, roll it for one second, print where things land.
 
     Kept deliberately close to the training distribution (a pile of eight boxes
-    dropped onto the floor).  A single free-falling box is out of distribution and
-    the model under-predicts its fall -- see ERROR ENVELOPE in the README.
+    dropped onto the floor).  Out-of-distribution behaviour is not guaranteed;
+    see runs/VERIFICATION.md for the verified scope and known boundaries.
     """
     rng = np.random.default_rng(0)
     ents = [dict(type="static", shape="box", half=(2.0, 2.0, 0.05),
@@ -140,9 +140,10 @@ def example() -> None:
             pos=(float(rng.uniform(-0.4, 0.4)), float(rng.uniform(-0.4, 0.4)),
                  0.4 + 0.25 * k),
         ))
-    world = WorldModel.load("runs/loop/best_v11/ckpt_final.pt")
+    world = WorldModel.load("runs/loop/best_v12/ckpt_final.pt")   # stride=2
     scene = world.new_scene(ents)
-    out = world.rollout(scene, steps=60)
+    steps = 60 // world.stride          # 60 physical frames = 1 s
+    out = world.rollout(scene, steps=steps)
     pos = out["pos"][0]
     print("entities:", len(ents) - 1, " dynamic + 1 ground")
     print("one rollout step =", world.stride, "frame(s) =",

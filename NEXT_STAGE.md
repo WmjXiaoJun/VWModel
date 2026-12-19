@@ -4,7 +4,24 @@
 > 先把评测基准与训练信号修可信，再用 P1 几何特征 / P2 stride 两条可证伪路线推进；
 > 不预设指标会涨，每步都按冻结基准 + 逐场景配对 bootstrap 验收。
 
-## 0. 当前可信基线（本日重新固定）
+## 0. 当前可信基线（2026-12-19 更新）
+
+**新最佳：ENTIA-3s2**（`runs/loop/best_v12/ckpt_final.pt`，stride=2，从 ENTIA-3 两阶段微调：
+`stride2_s1` h4→16 调用 500 步 → `stride2_s2` h8→30 调用 400 步）。
+与 ENTIA-3 在同一冻结 72 场景、3 窗口、**同一偶数物理帧网格**上评分：
+
+| 口径 | ENTIA-3 | ENTIA-3s2 | 变化 |
+|---|---:|---:|---:|
+| horizon=120 early：h6 / h24 / h60 / h120 | .321 / 2.633 / 11.330 / 24.524 | .345 / 2.481 / **10.636** / **22.968** | h60 −6.1% [−9.6,−2.4]；h120 −6.3% [−10.0,−2.6] |
+| horizon=60 全窗口：h6 / h24 / h60 | .682 / 3.481 / 10.793 | .675 / 3.249 / **9.881** | h60 **−8.5%** [−10.3,−6.6]，67 胜 5 负 |
+| 独立审计（102 集，同偶数帧）h60 / h120 | 14.152 / 32.099 | **13.453** / **30.304** | h60 −4.9% [−9.3,−0.7]；h120 −5.6% |
+| 硬契约 | 15/15 PASS | 14/14 PASS | — |
+
+- **P2 通过 Go**（固定在物理帧口径；h60/h120 配对 CI 均不跨 0；审计集方向一致）；
+  但 h6 在 early-window 口径退化 +7.5%，collision/scatter 部分口径退化 4–7%，不是每族都更好。
+- 注意：`ENTIA-3` 的冻结**全帧** h60=11.114 与上面的**偶数帧** h60=11.330 不是同一口径；不要混比。
+- 原始：`runs/loop/best_v12/score.json`、`runs/VERIFICATION_STRIDE2.md`、
+  `runs/compare_stride2_s2_h60.json`、`runs/compare_stride2_s2_h120_h60.json`、`runs/compare_audit_stride2_h60.json`。
 
 `runs/loop/best_v11/ckpt_final.pt`（= `runs/ft_longhz/ckpt_final.pt`，SHA-256 前缀 `667E2344C694478A`，1.69 M 参数）
 
@@ -16,6 +33,15 @@
 - **`best_v11` 与 `ft_longhz` 是同一份权重**。历史里的 12.483 与 11.354/11.114 是同一模型换了窗口口径，不是“长视界微调失败”。从此只引用同一协议、同一份结果文件。
 - 旧 `core_bench.py` 用 Python `hash()` 播窗口种子（进程级加盐）→ 同一 checkpoint 跨进程可差 ~0.5 cm(h60) / ~0.8 cm(h120)。已修：CRC32/固定等距窗口；新增 `tools/bench_fast.py`（只读 72 条 episode，几秒出分数）与 `tools/compare_bench.py`（逐场景配对 bootstrap）。
 - `data/shards_big` 已清空，生产语料是 `data/shards_v11`（94,534 集，schema 1.1）；`core_bench` 默认根已改为 `data/shards_v11`，`load_model`/`ShardDataset` 会按 checkpoint/manifest 自动激活 schema。
+
+### 0.1 验证结果（2026-12-19）
+
+- `python tools/verify_model.py`：硬契约 **15/15 PASS**（schema/参数、冻结集全在 val 且与 train 不重叠、静态体锁定、单位四元数、确定性、teacher-forcing 一致、masked padding 不泄漏、实体顺序等变、免费 rollout 不读未来状态、action 有效、切片读=真实 npz、metric 手算一致、基准逐集可复现）。
+- **独立留出审计集**（val 中 17 族 × 6 集 = 102 集，排除冻结 72；同样 3 窗口）：h6 0.368 / h24 3.380 / **h60 13.883** / h120 31.82 cm；其中原 6 个核心族 h60 12.993，其他 11 族 h60 14.369。  
+  **审计集明显难于冻结 72 集的 11.114 cm** → 冻结基准是特定子集，对外必须同时报审计数，不能把 11.114 当总体期望。
+- OOD 探针只是边界说明（不是通过/失败门禁）；少数单物体自由落体探针表现正常也不证明 OOD 正确。
+- **“完全正确”不可证**：这是一个学习到的近似模拟器。本报告可证明的是“硬契约 + 分布内统计误差 + 明确失效边界”；详见 `runs/VERIFICATION.md` 与 `runs/verification_report.json`。
+- **ENTIA 不是 JEPA**：它是显式物理状态空间预测器 / neural simulator；JEPA 预测 latent target 表征。区别和可行的“JEPA 辅助正则”方案见 `JEPA_VS_ENTIA.md`。
 
 ## 1. 已证伪 / 暂不再投入
 
@@ -74,12 +100,19 @@
     - 解读：去掉动态邻居特征后整体退化基本消失，是最接近提升的配置；但未达“≥5% 且配对 CI 不跨 0”的 Go 判据。
       **P1a / P1a.1 均不部署、不上 P1b/P3；转 P2。**（原始：`runs/compare_geom3_static_200_h60.json`）
 
-### P2 — stride 2/4 微调（第二杠杆，需重跑）
+### P2 — stride 2 微调（已完成，PASS）
 
-- 已修 `ShardDataset.sample` stride 默认；但 **core_bench/gate/counterfactual 的固定物理帧口径还未改造**（`core_bench` 仍 `STRIDE=1`），P2 开始前必须先支持 stride 并统一到“固定物理帧”基准。
-- 零样本探针（24 场景 start=0，h60）：stride1 30.35 → stride2 42.17 → stride4 65.50 cm；不能零样本换 stride，必须微调。
-- 建议：`stage2 --stride 2 --h-start 4 --h-end 16 --steps 500 --lr 3e-5`，再 `--h-start 8 --h-end 30 --steps 400 --lr 2e-5`；固定 60/120 物理帧口径对比。
-- Go：固定物理时间 h60 改善 ≥8–10%、h24 退化 <5%；No-go：<3%。
+- 已修 `ShardDataset.sample` stride 默认；`core_bench` 与 `tools/bench_fast.py` 已支持 `--stride/--model-stride` 与 `--metric-stride`，按**固定物理帧**评分。
+- 公平 A/B：基线 stride1 与候选 stride2 都在偶数帧 2,4,…,h 上算（`--metric-stride 2`）。
+  匹配后的基线：**h6 .321 / h24 2.633 / h60 11.330 / h120 24.524 cm**（≠ 全帧 11.114；不能混比）。
+- 零样本 stride2（stride1 权重直接喂 stride2）：h6 .709 / h24 6.953 / h60 **19.707** / h120 36.374 → 必须微调。
+- 实际路线：`runs/stride2_s1`：`--stride 2 --h-start 4 --h-end 16 --steps 500 --lr 3e-5 --gamma .98 --p-start .9 --p-end .15` →
+  `runs/stride2_s2`：`--init stride2_s1/ckpt_final.pt --h-start 8 --h-end 30 --steps 400 --lr 2e-5 --p-start .85 --p-end .15`。
+- Go：固定物理帧 h60 改善 ≥8–10%、h24 退化 <5%；No-go：<3%。
+- **结果**：两阶段后固定物理帧 h60 9.881（−8.5%，CI [−10.3,−6.6]）、h24 3.249（−6.7%）、
+  h6 .675（−1.0%）；horizon=120 early h60 10.636（−6.1%）、h120 22.968（−6.3%）；
+  独立审计 h60 13.453（−4.9%，CI [−9.3,−0.7]）。**P2 PASS，`best_v12`。**
+  注意 h6 在 early-window +7.5%，collision/scatter 也有 +4–7% 的个别族回退。
 
 ### P3 — 学习型成对冲量（前提：P1 有信号）
 
@@ -113,6 +146,8 @@
 | `vwmodel/eval/rollout.py` | contact F1 聚合所有 batch 的每一步（旧代码只算最后一个 batch 的前 5 步） |
 | `tools/bench_fast.py`, `tools/compare_bench.py` | 只读 72 episode 的快速基准；配对 bootstrap 差值 CI |
 | `tests/test_losses.py`, `tests/test_pair_features.py` | 损失非饱和/梯度/尺度 + 几何 ground sanity + 零输出层等价 warm-start 与首步梯度 |
+| `tools/verify_model.py`, `tests/test_bench_stride.py` | 硬契约/审计/OOD 验证套件；stride 采样与物理帧指标单测 |
+| `JEPA_VS_ENTIA.md`, `runs/VERIFICATION.md`, `runs/VERIFICATION_STRIDE2.md` | JEPA 概念对齐；ENTIA-3 与 stride-2 候选的验证报告 |
 
 ## 6. 复现命令（PowerShell，工作目录为项目根）
 
@@ -134,15 +169,24 @@ $env:PYTHONPATH = (Get-Location).Path
 # 几何特征微调示例（独立 adapter LR）
 .\.venv\Scripts\python.exe -m vwmodel.train.stage2 --root data/shards_v11 --out runs/geom_try --init runs/loop/best_v11/ckpt_final.pt --steps 300 --batch-size 16 --h-start 24 --h-end 60 --lr 1.2e-5 --geom-lr 5e-4 --gamma 0.98 --p-start 0.8 --p-end 0.1 --geom --log-every 20 --save-every 50
 
+# stride-2 公平对比（两侧都在偶数物理帧上评分；h60 单独窗口）
+.\.venv\Scripts\python.exe tools\bench_fast.py runs/loop/best_v11/ckpt_final.pt --horizon 60 --model-stride 1 --metric-stride 2 --out runs/bench_fast_base_grid2_h60.json
+.\.venv\Scripts\python.exe tools\bench_fast.py runs/loop/best_v12/ckpt_final.pt --horizon 60 --model-stride 2 --metric-stride 2 --out runs/bench_fast_stride2_s2_h60_final.json
+.\.venv\Scripts\python.exe tools\compare_bench.py runs/bench_fast_base_grid2_h60.json runs/bench_fast_stride2_s2_h60_final.json --metric h60_cm
+
+# 可复现验证（当前最佳是 stride=2）
+.\.venv\Scripts\python.exe tools\verify_model.py --ckpt runs/loop/best_v12/ckpt_final.pt --stride 2 --metric-stride 2 --baseline runs/bench_fast_stride2_s2_h120_final.json --no-audit --json runs/verification_stride2_report.json --md runs/VERIFICATION_STRIDE2.md
+
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## 7. 下一步顺序（基于 P1 两轮结果）
+## 7. 下一步顺序（P2 通过后）
 
-1. **P2 stride 2 微调（当前最优先，约 1.5–2 小时）**：先改 `core_bench` / `tools/bench_fast.py` 为固定物理帧口径并支持 `--stride`，
-   再 `--stride 2` 两阶段微调（先 500 步 h4→16，再 400 步 h8→30，lr3e-5/2e-5）；判据 h60（固定物理帧）≥8–10% 改善、h24 退化 <5%。
-2. **P5 低风险卫生项（可与 P2 前置并行，单变量）**：输入白化（pos/lin/ang/action）、loss 分母只算 dynamic 实体、
-   support-gap/penetration、`clip_floor` 推理消融。目标 1–5%。
-3. **P1b PairBlock / P3 成对冲量**：只有在重新设计静态几何（例如 attention bias、passive-only）并出现 ≥5% 配对显著信号后才值得上；
-   当前 additive adapter 暂不继续。
-4. **长视界损失**：只在补齐短视界 anchor / horizon mixture 与按 `teacher_prob` 调权后再试一次；不再纯 uniform 网格搜索。
+1. **P5 低风险卫生项（下一个最优先，单变量）**：输入白化（pos/lin/ang/action）、loss 分母只算 dynamic 实体、
+   support-gap/penetration、`clip_floor` 推理消融。以 `best_v12` 为基线，每项 400–600 步；目标 1–5%。
+2. **时间杠杆继续（有前提）**：先确认 `best_v12` 的提升在更多评测集（102 集审计、per-h 独立窗口）稳定；
+   再做 stride4 或更长的 stride2 训练（注意 h6 退化、collision/scatter 个别族回退）。每次必须用 matched even-frame 口径 + paired CI + 审计集。
+3. **长视界损失**：在 `best_v12` 上只在补齐短视界 anchor / horizon mixture 与按 `teacher_prob` 调权后再试一次；不再纯 uniform 网格搜索。
+4. **P1b PairBlock / P3 成对冲量**：只有重新设计静态几何（attention bias / passive-only）并出现 ≥5% 配对显著信号后才值得上；
+   当前 additive adapter 不再继续。
+5. **验收口径**：`tools/verify_model.py` + `tools/bench_fast.py` + `tools/compare_bench.py`；旧 gate/7-7 数字已作废，不再引用。

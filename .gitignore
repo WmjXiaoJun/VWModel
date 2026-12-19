@@ -27,9 +27,17 @@ runs/*
 !runs/core_bench_frozen.json
 !runs/bench_fast_*.json
 !runs/compare_*.json
+!runs/core_bench_stride2_*.json
+!runs/verification_report.json
+!runs/verification_*_report.json
+!runs/heldout_audit.json
 !runs/loop/
 runs/loop/*
 !runs/loop/best_v11/
 runs/loop/best_v11/*
 !runs/loop/best_v11/ckpt_final.pt
 !runs/loop/best_v11/score.json
+!runs/loop/best_v12/
+runs/loop/best_v12/*
+!runs/loop/best_v12/ckpt_final.pt
+!runs/loop/best_v12/score.json

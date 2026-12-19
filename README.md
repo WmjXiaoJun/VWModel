@@ -42,6 +42,11 @@
 > **“更多不同的 MuJoCo 数据”**：暂无可直接转成 ENTIA 多体轨迹的公开数据集；最实际的是本地 factory
 > 做新族+域随机化（重力/材料/action/支撑等），外部数据集只做窄项评测。调研与 pilot 计划见
 > [runs/DATA_SOURCES_2026-12-20.md](runs/DATA_SOURCES_2026-12-20.md)。
+> **P1 pilot 已生成**：`data/shards_v12`，9,804 集 / 14 轴（新 seed 200M 起，与 v11 零交集）；
+> 详见 [runs/P1_PILOT_2026-12-20.md](runs/P1_PILOT_2026-12-20.md)。
+> 物理参数 class 先验（篮球/足球/玻璃杯/桌子/地板）见 [runs/PHYSICS_PRIORS_2026-12-20.md](runs/PHYSICS_PRIORS_2026-12-20.md)
+> 与 draft `configs/physics_priors.json`；公开图像/视频许可与可用性见
+> [runs/VIDEO_DATA_2026-12-20.md](runs/VIDEO_DATA_2026-12-20.md)。
 
 ## 0. 直接用起来（模型 API）
 

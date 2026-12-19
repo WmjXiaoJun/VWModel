@@ -1,0 +1,2382 @@
+{
+  "meta": {
+    "name": "ENTIA physics prior templates (class -> MuJoCo static features)",
+    "version": "0.1.0-draft",
+    "date": "2026-12-20",
+    "status": "DRAFT — priors only, NOT ground truth; pilot-validated for generation QA only",
+    "author": "priors-researcher (task-5)",
+    "report": "runs/PHYSICS_PRIORS_2026-12-20.md",
+    "description": "Templates to sample (shape, half, mass, friction, restitution, damping) per semantic class for MuJoCo scene generation. Units are SI. Every range has source_ids and a confidence label; 'confidence' is about the evidence for the range, not a probability guarantee.",
+    "uncertainty_representation": "Each quantity is a 'range' [lo,hi] (uniform support) + confidence + source_ids + note/uncertainty text. These are not statistical confidence intervals and do not imply 95% coverage. Ranges marked confidence=low/very low are placeholders or coarse extrapolations, not measured truth.",
+    "n_core_templates": 14,
+    "n_extension_templates": 3,
+    "core_template_names": [
+      "basketball",
+      "soccer_ball",
+      "glass_cup_small",
+      "glass_cup_medium",
+      "glass_cup_large",
+      "table_wood",
+      "table_glass",
+      "table_metal",
+      "table_plastic",
+      "floor_wood",
+      "floor_tile",
+      "floor_concrete",
+      "floor_carpet",
+      "floor_grass"
+    ],
+    "extension_template_names": [
+      "book",
+      "brick",
+      "plastic_cup"
+    ]
+  },
+  "entia_contract": {
+    "schema_ref": "vwmodel/schema.py, schema 1.1 (STATIC_DIM=15, SHAPES=box/sphere/cylinder/capsule)",
+    "schema_caveat": "schema.py defaults to SCHEMA_VERSION 1.0 (STATIC_DIM=14) when VWMODEL_SCHEMA is unset; call schema.activate('1.1') / set VWMODEL_SCHEMA=1.1 before inspecting or packing as current data/checkpoint.",
+    "static_slices": {
+      "0": "log1p(mass)/log1p(20)",
+      "1": "friction (clipped 0..1)",
+      "2": "restitution (clipped 0..0.95)",
+      "3": "lin_damp/0.5",
+      "4": "ang_damp/0.5",
+      "5:8": "type one-hot dynamic/static/kinematic",
+      "8:11": "half (m)/16",
+      "11:15": "shape one-hot box/sphere/cylinder/capsule"
+    },
+    "sampling_domain": {
+      "mass_kg": [
+        0.1,
+        20.0
+      ],
+      "friction": [
+        0.0,
+        1.0
+      ],
+      "restitution": [
+        0.0,
+        0.95
+      ],
+      "half_m_nominal": [
+        0.05,
+        0.6
+      ],
+      "damping_values_seen": [
+        0.0,
+        0.1,
+        0.5
+      ]
+    },
+    "enforced_clips": {
+      "mass": "log1p(max(mass,0)) only; mass above 20 saturates normalisation above 1 (not clipped)",
+      "friction": "[0,1] via np.clip",
+      "restitution": "[0,0.95] via np.clip",
+      "half": "not clipped; HALF_MIN/MAX are generator domains, not enforced"
+    },
+    "current_data_facts": {
+      "class_field": "none; no class/category/material in static or meta_json",
+      "type_counts": "dynamic 42585, static 10892, kinematic 0 (12-shard sample per YOLO_TO_ENTIA.md)",
+      "damping": "all zero in v1.1 data; MuJoCo build_xml never writes damping",
+      "action": "only xyz force; torque channels always 0; almost all action vectors point +x; sparse (~0.12% of entity-frames nonzero in 16-shard sample); only 12/17 families have action",
+      "ground_friction": "scenes.GROUND_FRICTION=0.0; static support (table/wall/ramp/step) friction also 0.0",
+      "friction_combination": "MuJoCo default fricmix=max, element-wise, for equal-priority geoms (mujoco docs). backend writes friction='f 0.005 0.0001' and condim=3 → only sliding coefficient used in the tangential cone; torsional/rolling coefficients are fixed defaults.",
+      "restitution": "NOT MuJoCo solref bounce: backend _restitution_pass adds an explicit normal-velocity impulse in each substep (vn_in≥0.2 m/s gate, e<0.02 disables). e is a tuned knob, not a direct physical e measurement.",
+      "contact_labels": "derived geometrically; parts (table legs) not included"
+    },
+    "class_slot": "NONE. Recommended first move: class is only a sampling key (outside tensor); optionally store template id/class per entity in a sidecar for QA, not in static/checkpoint input. Adding class one-hot/embedding needs a STATIC_DIM/schema change, class-labelled (regenerated) data, retraining, and leave-one-class-out validation."
+  },
+  "sampling_protocol": {
+    "initial_state": "Place a dynamic object above its sampled floor/table with a small non-intersecting clearance (or sample a supported layout). Do not add class info to the tensor for v1.",
+    "order": [
+      "1. Pick object template (from YOLO class or scene goal) and a surface template (floor or table top).",
+      "2. Sample shape-fixed geometry (radius/height or box half) from template geometry; compute half.",
+      "3. Sample mass from template mass (plus optional water fill for glass); if mass>20, reject or clamp per schema policy (template ranges all <20).",
+      "4. Sample pair μ from pair_friction[object.contact_material][surface.material]; put this value in the DYNAMIC object's friction slot so effective μ = max(f_obj,0)=μ. Keep ground/static friction=0 (current convention).",
+      "5. Sample restitution from object.restitution.by_surface[surface.material]. (Optional: adjust e for drop speed only after calibration; v1 uses the stated ranges.)",
+      "6. Set lin_damp=ang_damp=0.0 (dead channel).",
+      "7. Set object type=dynamic; floor/table type=static, mass=0; table top height from placement.top_height_m; floor top at z=0.",
+      "8. Build EntitySpec/SceneSpec with vwmodel.factory.spec; rollout with MujocoBackend; run factory.qa.check plus the extra checks below."
+    ],
+    "pair_friction_realisation": "Because MuJoCo mixes equal-priority friction with max (default), and current ground friction is 0, putting pair μ on the dynamic object's single friction value yields the intended pair μ. Never independently sample object μ and floor μ and average them — that is not the engine law. To expose floor/table material in STATIC input too (for a new dataset), set the surface friction to the same pair μ (then max = μ); this changes the static distribution (all current static friction is 0), so it needs retraining and an OOD check.",
+    "distribution": "All numeric ranges use U(lo,hi). This maximises coverage/entropy and avoids false precision; if you have class frequencies, you may use a triangular/lognormal prior instead, documented per template.",
+    "conditional_dependencies": [
+      "glass cup capacity (small/medium/large) and fill state (empty vs filled) → mass/COM; do not collapse to one glass prior.",
+      "floor/table material → μ and e via pair tables, not a single scalar per class.",
+      "ball pressure/temperature/wetness → e; not modelled in v1.",
+      "ball/glass/brick hollow or failure behaviour → inertia/breakage missing; see auxiliary notes."
+    ],
+    "prohibited": [
+      "Do NOT write 'one class = one truth scalar μ/e/mass'.",
+      "Do NOT add class one-hot to static without regenerated labelled data and retraining.",
+      "Do NOT claim MuJoCo friction/rolling resistance equals real-world sliding μ/rolling loss.",
+      "Do NOT use glass/brick templates for breakage or high-energy impact claims."
+    ]
+  },
+  "units": {
+    "mass": "kg",
+    "length": "m",
+    "friction": "dimensionless (1)",
+    "restitution": "dimensionless (1)",
+    "damping_linear": "N*s/m",
+    "damping_angular": "N*m*s/rad",
+    "pressure": "atm = 101325 Pa",
+    "capacity": "mL",
+    "distribution": "uniform over closed interval [lo,hi]"
+  },
+  "pilot": {
+    "status": "completed — generation QA only",
+    "n_episodes": 48,
+    "n_accepted": 48,
+    "accept_rate": 1.0,
+    "suites": {
+      "drop": "8 object templates x 5 floor templates = 40",
+      "table": "4 table templates x 2 object templates = 8"
+    },
+    "domain_checks": {
+      "mass_in_0.1_20": "43/48 (all 5 plastic_cup samples <0.1; extension only)",
+      "friction_in_0_1": "48/48",
+      "restitution_in_0_0.95": "48/48",
+      "at_least_one_half_below_0.05": "34/48 (all glass cups, book, brick, plastic_cup)"
+    },
+    "results_json": "_scratch/physics_priors_pilot_results.json",
+    "script": "_scratch/physics_priors_pilot.py",
+    "note": "Pilot measures QA acceptance of class-conditioned MuJoCo generation only. QA pass is not evidence that the priors are physically accurate; it does not by itself show ENTIA accuracy improvement (that requires an E6-class rollout experiment, not run here)."
+  },
+  "sources": {
+    "FIBA_RULES_2024": {
+      "title": "FIBA Official Basketball Rules 2024 (rules; equipment appendix separate)",
+      "url": "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2024-v10a.pdf",
+      "landing_url": "https://about.fiba.basketball/en/our-sport/official-basketball-rules",
+      "type": "official_rule",
+      "accessed": "2026-12-20",
+      "used_for": "Rules context (Rule 2 equipment points to the Basketball Equipment appendix)."
+    },
+    "FIBA_EQUIPMENT_2024": {
+      "title": "FIBA Official Basketball Rules 2024 — Basketball Equipment, §2.4 Table 1",
+      "url": "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2024-official-basketball-rules-and-basketball-equipment.pdf",
+      "type": "official_rule",
+      "accessed": "2026-12-20",
+      "used_for": "Size-7 ball: circumference 750–770 mm, weight 580–620 g; drop ~1800 mm (bottom of ball) → rebound 1035–1085 mm (bottom of ball); size 6/5 numbers also in Table 1."
+    },
+    "CSD_BASKET_2024": {
+      "title": "CSD (Spain) / NIDE 2024 — Baloncesto (BLC) 2024, basketball equipment section",
+      "url": "https://www.csd.gob.es/sites/default/files/media/files/2024-09/BLC_BALONCESTO_2024.PDF",
+      "type": "official_transcription",
+      "accessed": "2026-12-20",
+      "used_for": "Broader men's-competition ball text: circumference 749–780 mm, weight 567–650 g; drop 1.80 m (bottom reference) → rebound 1.20–1.40 m (top reference). Differs from the 2024 FIBA Equipment table; report both and use the wider prior."
+    },
+    "IFAB_LAW2_2025": {
+      "title": "IFAB Laws of the Game 2025/26 — Law 2 The Ball (English FA copy + IFAB page)",
+      "url": "https://www.thefa.com/-/media/files/thefaportal/governance-docs/laws-of-the-game/2025-26/law-2---the-ball.ashx",
+      "landing_url": "https://theifab.com/laws/latest/the-ball/",
+      "type": "official_rule",
+      "accessed": "2026-12-20",
+      "used_for": "Football: circumference 68–70 cm; weight 410–450 g at start; pressure 0.6–1.1 atm (600–1100 g/cm²) at sea level."
+    },
+    "FIFA_FOOTBALL_MANUAL_2018": {
+      "title": "FIFA Quality Programme for Footballs — Testing Manual 2018 (incl. §3.3 Rebound, §4.1 Outdoor footballs)",
+      "url": "https://digitalhub.fifa.com/m/4e93a32cd03542cf/original/testing-manual-fifa-quality-programme-for-footballs-2018.pdf",
+      "type": "official_test_standard",
+      "accessed": "2026-12-20",
+      "used_for": "2.00 m drop to metal anvil; rebound 135–155 cm (FIFA Quality Pro size 5) / 125–155 cm (FIFA Quality, Basic size 5) at 20 °C; size-5 weight 420–445 g (Pro) / 410–450 g (Quality, Basic)."
+    },
+    "FIFA_TURF_METHODS_2024": {
+      "title": "FIFA Quality Programme for Football Turf — Test Manual I: Test Methods, April 2024",
+      "url": "https://digitalhub.fifa.com/m/7cfc3106515eb3e2/original/FIFA-Quality-Programme-for-Football-Turf-Test-Manual-I-Test-Methods-April-2024-edition.pdf",
+      "type": "official_test_method",
+      "accessed": "2026-12-20",
+      "used_for": "Vertical ball rebound: release from 2.00±0.01 m. Ball roll: ramp ball centre 1000±5 mm above specimen, measure roll distance."
+    },
+    "FIFA_TURF_REQ_2024": {
+      "title": "FIFA Quality Programme for Football Turf — Test Manual II: Test Requirements, April 2024, Table 4",
+      "url": "https://digitalhub.fifa.com/m/44e19efa8822f5e/original/FIFA-quality-programme-for-football-turf-Test-Manual-II-Test-requirements-April-2024-edition.pdf",
+      "type": "official_test_standard",
+      "accessed": "2026-12-20",
+      "used_for": "Artificial turf: vertical ball rebound 0.60–0.85 m (Quality Pro) / 0.60–1.00 m (Quality); ball roll 4.0–8.0 m / 4.0–10.0 m."
+    },
+    "THOMAS_2024_GRASS": {
+      "title": "Thomas, J. (2024). Soccer Ball Interactions on Wet and Dry Turfgrasses at Various Mowing Heights. MS thesis, Univ. of Tennessee.",
+      "url": "https://trace.tennessee.edu/entities/publication/2ae24bec-7464-40d9-ba50-18f611c3b24f",
+      "type": "measured_thesis",
+      "accessed": "2026-12-20",
+      "used_for": "Natural turfgrass COR: lightly irrigated 74–76% except one 63% treatment; dry TifTuf ~69%, Midnight ~56% (abstract)."
+    },
+    "IKEA_POKAL_35": {
+      "title": "IKEA POKAL glass, clear, 35 cl — product measurements (height 14 cm, diameter 9 cm, weight 0.38 kg; other market listing 0.37 kg)",
+      "url": "https://www.ikea.com/ca/en/p/pokal-glass-clear-glass-10270478/",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Glass cup empty weight and outer dimensions (35 cl)."
+    },
+    "IKEA_LODRAT_50": {
+      "title": "IKEA LODRÄT beer glass, clear glass, 50 cl — height 16 cm, diameter 8 cm, weight 0.39 kg",
+      "url": "https://www.ikea.com/es/gl/p/lodrat-vaso-de-cervexa-vidro-incoloro-50209337/",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Glass cup empty weight and outer dimensions (50 cl)."
+    },
+    "IKEA_VARDAGEN_20": {
+      "title": "IKEA VARDAGEN glass, clear glass, 20 cl — height 10 cm; 6-pack net weight 1.02 kg (~0.17 kg each)",
+      "url": "https://www.ikea.com.tw/en/products/glassware/drinking-glasses/vardagen-art-40286915",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Glass cup empty weight and height (20 cl)."
+    },
+    "IKEA_365_20": {
+      "title": "IKEA 365+ glass, clear glass, 20 cl — height 9 cm; 6-pack gross 1.15 kg",
+      "url": "https://www.ikea.com/es/ca/p/ikea-365-got-vidre-incolor-50278359/",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Second 20 cl glass height/weight check (gross weight; per-piece net not quoted here)."
+    },
+    "IKEA_VARDAGEN_31": {
+      "title": "IKEA VARDAGEN glass, clear, 31 cl — height 11 cm; 4-piece pack net 1.00 kg (~0.25 kg each)",
+      "url": "https://www.ikea.co.id/en/products/glassware/drinking-glasses/vardagen-art-70567594",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Glass cup empty weight and height (31 cl)."
+    },
+    "IKEA_PILLERSTARR_30": {
+      "title": "IKEA PILLERSTARR glass, 30 cl — height 9 cm; 4-piece pack net 0.64 kg (~0.16 kg each)",
+      "url": "https://www.ikea.cn/cn/zh/p/pillerstarr-pi-le-si-ta-bei-zi-30597343/",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Glass cup empty weight and height (30 cl)."
+    },
+    "IKEA_LISABO": {
+      "title": "IKEA LISABO table, ash veneer, 140×78 cm, height 74 cm, net weight 19.19 kg",
+      "url": "https://www.ikea.com/hk/en/products/dining-tables-and-sets/dining-tables---folding-tables/lisabo-art-80365717",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Dining-table size/height/mass example."
+    },
+    "IKEA_LAGKAPTEN": {
+      "title": "IKEA LAGKAPTEN table top, white, 120×60 cm, thickness 3.4 cm, weight 8.76 kg",
+      "url": "https://www.ikea.com/sa/en/p/lagkapten-table-top-white-10460666/",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Table-top thickness and mass example (particleboard/honeycomb, not solid wood)."
+    },
+    "IKEA_ASPEROD": {
+      "title": "IKEA ÄSPERÖD coffee table, black/black glass, 115×58 cm, height 47 cm, weight 22.21 kg",
+      "url": "https://www.ikea.com/es/gl/p/asperod-mesa-de-centro-negro-vidro-negro-00461888/",
+      "type": "manufacturer_retail_spec",
+      "accessed": "2026-12-20",
+      "used_for": "Glass-furniture mass/size example only (low coffee-table height is outside the desk/dining template height range)."
+    },
+    "ILMI_2021_FRICTION": {
+      "title": "Ilmi, Susila & Iswanto (2021). Using Accelerometer Smartphone Sensor and Phyphox for Friction Experiment in High School. J. Phys.: Conf. Ser. 2019 012008.",
+      "url": "https://iopscience.iop.org/article/10.1088/1742-6596/2019/1/012008/pdf",
+      "doi": "10.1088/1742-6596/2019/1/012008",
+      "type": "measured_paper",
+      "accessed": "2026-12-20",
+      "used_for": "Dry, clean, small flat blocks on flat planes, 30° sliding: kinetic μ (Table 3) and static μ (Table 5) for wood / aluminium / glass / acrylic combinations. Rows = plane surface, columns = load base (block). Glass block on wood plane: kinetic 0.254±0.002, static 0.518±0.005; glass-on-glass: 0.195±0.002 / 0.301±0.007; glass block on aluminium plane: 0.204±0.003 / 0.342±0.007; glass block on acrylic plane: 0.215±0.002 / 0.358±0.011. Reverse orientations differ: wood block on glass plane 0.235 / 0.341."
+    },
+    "ENGTB_FRICTION": {
+      "title": "The Engineering ToolBox — Friction: Coefficients for Common Materials and Surfaces (secondary compilation)",
+      "url": "https://www.engineeringtoolbox.com/friction-coefficients-d_778.html",
+      "type": "engineering_compilation_secondary",
+      "accessed": "2026-12-20",
+      "used_for": "General checks: leather–wood 0.3–0.4 static; leather–oak (parallel) 0.61 static / 0.52 kinetic; rubber–dry concrete kinetic 0.6–0.85; rubber–dry asphalt 0.9 static / 0.5–0.8 kinetic; brick–wood 0.6 static; glass–metal 0.5–0.7 static; wood–wood 0.25–0.5; steel–steel 0.5–0.8 static. Values are broad, surface-condition dependent."
+    },
+    "PILKINGTON_OPTIWHITE": {
+      "title": "Pilkington Optiwhite Float — technical datasheet: specific weight 2.5×10³ kg/m³",
+      "url": "http://www.pgo.com/pdf/Pilkington_Optiwhite_Float.pdf",
+      "type": "manufacturer_datasheet",
+      "accessed": "2026-12-20",
+      "used_for": "Soda-lime float glass density 2500 kg/m³."
+    },
+    "WOOD_HANDBOOK_2010": {
+      "title": "USDA Forest Products Laboratory — Wood Handbook (Centennial Edition, FPL-GTR-190), Table 5–3a specific gravity",
+      "url": "https://owic.oregonstate.edu/sites/default/files/pubs/Wood%20Handbook%20Centennial%20Edition.pdf",
+      "type": "government_handbook",
+      "accessed": "2026-12-20",
+      "used_for": "Specific gravity at 12% MC: northern red oak 0.63, eastern white pine 0.35 (≈630 / 350 kg/m³); broad wood prior."
+    },
+    "WOOD_HANDBOOK_2021": {
+      "title": "USDA Forest Service — Wood Handbook FPL-GTR-282 (2021) (current edition landing page)",
+      "url": "https://research.fs.usda.gov/treesearch/62200",
+      "type": "government_handbook",
+      "accessed": "2026-12-20",
+      "used_for": "Current edition reference; density values quoted from the accessible Centennial edition (FPL-GTR-190)."
+    },
+    "SABIC_ABS": {
+      "title": "SABIC LNP COLORCOMP A1000F (unfilled ABS) datasheet — density 1.04 g/cm³ (ISO 1183)",
+      "url": "https://materialfinder.sabic-specialties.com/document-download/867948dd-98bb-ea11-8103-c81318e981df",
+      "type": "manufacturer_datasheet",
+      "accessed": "2026-12-20",
+      "used_for": "ABS density ~1040 kg/m³ for tabletop plastic density estimate."
+    },
+    "EXXON_PP": {
+      "title": "ExxonMobil Exceed PP1605 polypropylene homopolymer — density 0.900 g/cm³",
+      "url": "https://www.exxonmobilchemical.com/en/chemicals/webapi/dps/v1/datasheets/150000100975/0/en",
+      "type": "manufacturer_datasheet",
+      "accessed": "2026-12-20",
+      "used_for": "PP density ~900 kg/m³ for plastic cup mass derivation."
+    },
+    "HYDRO_AL6060": {
+      "title": "Hydro Aluminium EN AW-6060 alloy datasheet — density 2.70 g/cm³",
+      "url": "https://prod2.hydroaluminiumdesign.com/globalassets/08-about-hydro/hydro-worldwide/austria/nenzing/alloy-data-sheets/hydro-en-aw-6060.pdf",
+      "type": "manufacturer_datasheet",
+      "accessed": "2026-12-20",
+      "used_for": "Aluminium density 2700 kg/m³."
+    },
+    "STAINLESS_DENSITY": {
+      "title": "Scientific Reports (2025) Table 1 — austenitic stainless steel density 8000 kg/m³",
+      "url": "https://www.nature.com/articles/s41598-025-99633-1/tables/1",
+      "type": "peer_reviewed_table",
+      "accessed": "2026-12-20",
+      "used_for": "Stainless steel density ~7800–8000 kg/m³ (use 8000 for metal table estimate)."
+    },
+    "MUJOCO_MODELING": {
+      "title": "MuJoCo documentation — Modeling: Contact parameters (friction mixing)",
+      "url": "https://mujoco.readthedocs.io/en/stable/modeling.html#contact-parameters",
+      "type": "official_documentation",
+      "accessed": "2026-12-20",
+      "used_for": "Equal-priority geoms: friction is combined element-wise by option/fricmix; default is maximum (so max(f1,f2)); priority can override."
+    },
+    "NIST_WATER": {
+      "title": "USGS Water Science School — Water density (approx. 997 kg/m³ at 25 °C; 1 g/mL)",
+      "url": "https://www.usgs.gov/special-topics/water-science-school/science/water-density",
+      "type": "government_education",
+      "accessed": "2026-12-20",
+      "used_for": "Approximate mass added by water fill: ~0.997 kg per litre."
+    },
+    "ISO_216": {
+      "title": "ISO 216:2007 — Writing paper and certain classes of printed matter — Trimmed sizes (A4 = 210 × 297 mm)",
+      "url": "https://www.iso.org/standard/36631.html",
+      "type": "international_standard",
+      "accessed": "2026-12-20",
+      "used_for": "A4 book footprint (210 × 297 mm)."
+    },
+    "GB_T_5101_2017": {
+      "title": "GB/T 5101-2017 烧结普通砖 (Fired common bricks), official standards information page",
+      "url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=B441112C24A2CE234AD7F5EC8217D7A7",
+      "type": "national_standard",
+      "accessed": "2026-12-20",
+      "used_for": "Standard fired-clay brick nominal dimensions 240 × 115 × 53 mm."
+    },
+    "ANSI_A326_3_TCNA": {
+      "title": "Tile Council of North America — ANSI A326.3 DCOF: wet DCOF ≥ 0.42 for level interior spaces walked on when wet (FAQ)",
+      "url": "https://tcnatile.com/dynamic-coefficient-of-friction-frequently-asked-questions/",
+      "type": "industry_standard_summary",
+      "accessed": "2026-12-20",
+      "used_for": "Context only: wet ceramic tile slip resistance threshold for shoe–tile, NOT an object–tile friction prior; shows wet floor μ can be much lower than dry and must be sampled."
+    }
+  },
+  "objects": {
+    "basketball": {
+      "kind": "object",
+      "priority": "core",
+      "contact_material": "ball_rubber_leather",
+      "type": "dynamic",
+      "shape": "sphere",
+      "geometry": {
+        "radius_m": {
+          "range": [
+            0.1192,
+            0.1241
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "high",
+          "source_ids": [
+            "FIBA_EQUIPMENT_2024",
+            "CSD_BASKET_2024"
+          ],
+          "uncertainty": "Derived r=C/(2π), C=749–780 mm (CSD text). FIBA 2024 equipment C=750–770 mm → r=0.1194–0.1225 m. The physical ball is a pressurised shell; MuJoCo gets a solid sphere of the same mass.",
+          "derivation": "r = C / (2*pi)"
+        }
+      },
+      "mass": {
+        "range": [
+          0.567,
+          0.65
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "high",
+        "source_ids": [
+          "FIBA_EQUIPMENT_2024",
+          "CSD_BASKET_2024"
+        ],
+        "uncertainty": "Union of 2024 FIBA Equipment size 7 (580–620 g) and broader 2024 CSD men's-competition text (567–650 g). Pick 0.580–0.620 if targeting Level-1 certified equipment only."
+      },
+      "restitution": {
+        "confidence": "wood: high; others: low",
+        "source_ids": [
+          "FIBA_EQUIPMENT_2024",
+          "CSD_BASKET_2024"
+        ],
+        "note": "Wood: derived from official bounce tests. FIBA Equipment 2024: drop 1.8 m underside → rebound 1.035–1.085 m underside → e=0.758–0.776. CSD text: drop 1.8 m underside → rebound 1.20–1.40 m to top; correcting for radius r~0.12 m gives e=0.748–0.817 (naive same-reference ratio would wrongly give 0.82–0.88). Non-wood values are coarse placeholders, no direct official test.",
+        "by_surface": {
+          "wood": [
+            0.7478,
+            0.8169
+          ],
+          "glass": [
+            0.7,
+            0.85
+          ],
+          "metal": [
+            0.7,
+            0.85
+          ],
+          "plastic": [
+            0.65,
+            0.85
+          ],
+          "tile": [
+            0.7,
+            0.85
+          ],
+          "concrete": [
+            0.7,
+            0.85
+          ],
+          "carpet": [
+            0.05,
+            0.3
+          ],
+          "grass": [
+            0.25,
+            0.55
+          ]
+        }
+      },
+      "damping": {
+        "lin_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*s/m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Current MuJoCo backend never writes joint damping; all v1.1 data have 0. Keep 0."
+        },
+        "ang_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*m*s/rad",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Same dead-channel caveat; do not invent a class damping prior."
+        }
+      },
+      "confidence_overall": "high for mass / radius / e on wood; low for friction and other surfaces",
+      "notes": [
+        "Hollow pressurised ball: solid-sphere inertia is 2/5 m r^2 vs thin spherical shell 2/3 m r^2 (≈1.67× larger); MuJoCo solid sphere underestimates rotational inertia. ENTIA has no inertia field.",
+        "Pressure not fixed in the 2024 Equipment text (bounce requirement is the operational spec); don't invent a pressure prior."
+      ]
+    },
+    "soccer_ball": {
+      "kind": "object",
+      "priority": "core",
+      "contact_material": "ball_synthetic_leather",
+      "type": "dynamic",
+      "shape": "sphere",
+      "geometry": {
+        "radius_m": {
+          "range": [
+            0.1082,
+            0.1114
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "high",
+          "source_ids": [
+            "IFAB_LAW2_2025"
+          ],
+          "uncertainty": "Derived r=C/(2π), C=68–70 cm.",
+          "derivation": "r = C/(2*pi)"
+        }
+      },
+      "mass": {
+        "range": [
+          0.41,
+          0.45
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "high",
+        "source_ids": [
+          "IFAB_LAW2_2025",
+          "FIFA_FOOTBALL_MANUAL_2018"
+        ],
+        "uncertainty": "IFAB Law 2 (2025/26): 410–450 g at start of match; FIFA 2018 size-5 Quality/Pro tests: 410–450 g (Pro 420–445 g)."
+      },
+      "pressure": {
+        "range": [
+          0.6,
+          1.1
+        ],
+        "unit": "atm",
+        "distribution": "uniform",
+        "confidence": "high",
+        "source_ids": [
+          "IFAB_LAW2_2025"
+        ],
+        "uncertainty": "IFAB Law 2: 0.6–1.1 atmosphere at sea level. Metadata only; MuJoCo has no pressure/inflation model."
+      },
+      "restitution": {
+        "confidence": "metal: high; grass: medium; others: low",
+        "source_ids": [
+          "FIFA_FOOTBALL_MANUAL_2018",
+          "FIFA_TURF_REQ_2024",
+          "FIFA_TURF_METHODS_2024",
+          "THOMAS_2024_GRASS"
+        ],
+        "note": "Metal anvil: 2.00 m drop → rebound 135–155 cm (Quality Pro) / 125–155 cm (Quality, Basic) at 20 °C, underside reference → e=0.79–0.88. Natural grass: measured COR 56–76% depending on cultivar/moisture (Thomas 2024). Artificial turf: 0.60–0.85 / 0.60–1.00 m rebound from 2 m (FIFA 2024) → 0.55–0.71; turf also has rolling loss ~0.10–0.25 (ball roll 4–10 m from 1 m ramp) which MuJoCo does not model.",
+        "by_surface": {
+          "wood": [
+            0.7,
+            0.88
+          ],
+          "glass": [
+            0.75,
+            0.88
+          ],
+          "metal": [
+            0.79,
+            0.88
+          ],
+          "plastic": [
+            0.7,
+            0.88
+          ],
+          "tile": [
+            0.7,
+            0.88
+          ],
+          "concrete": [
+            0.75,
+            0.88
+          ],
+          "carpet": [
+            0.05,
+            0.3
+          ],
+          "grass": [
+            0.56,
+            0.76
+          ]
+        }
+      },
+      "auxiliary": {
+        "artificial_turf_e_for_reference": {
+          "range": [
+            0.55,
+            0.71
+          ],
+          "unit": "1",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "FIFA_TURF_REQ_2024",
+            "FIFA_TURF_METHODS_2024"
+          ],
+          "uncertainty": "Derived from 2 m drop → rebound 0.60–1.00 m. Not a separate surface template in v1; use floor_grass for natural turf only."
+        },
+        "effective_rolling_loss_coefficient": {
+          "range": [
+            0.1,
+            0.25
+          ],
+          "unit": "1",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "FIFA_TURF_REQ_2024",
+            "FIFA_TURF_METHODS_2024"
+          ],
+          "uncertainty": "h/L = 1.0 m / (4–10 m); an effective rolling-loss ratio for artificial turf, NOT a Coulomb μ and not implemented in the current MuJoCo model."
+        }
+      },
+      "damping": {
+        "lin_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*s/m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Dead channel in current backend."
+        },
+        "ang_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*m*s/rad",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Dead channel in current backend."
+        }
+      },
+      "confidence_overall": "high for mass / radius / pressure / rigid-surface e; medium for natural-grass e; low for μ",
+      "notes": [
+        "Hollow pressurised ball: solid-sphere inertia vs thin-shell ratio ≈ 1.67× (same caveat as basketball)."
+      ]
+    },
+    "glass_cup_small": {
+      "kind": "object",
+      "priority": "core",
+      "contact_material": "glass",
+      "type": "dynamic",
+      "shape": "cylinder",
+      "hollow_proxy": true,
+      "breakage_modelled": false,
+      "capacity_ml": {
+        "range": [
+          150,
+          290
+        ],
+        "unit": "mL",
+        "distribution": "uniform",
+        "confidence": "medium",
+        "source_ids": [
+          "IKEA_VARDAGEN_20",
+          "IKEA_365_20"
+        ],
+        "uncertainty": "Capacity labels follow the IKEA product examples; outer envelope is a solid cylinder (not a real hollow tapered glass)."
+      },
+      "geometry": {
+        "radius_m": {
+          "range": [
+            0.03,
+            0.042
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "IKEA_VARDAGEN_20",
+            "IKEA_365_20"
+          ],
+          "uncertainty": "Outer-envelope radius; partly derived from product height/capacity and known diameters. Very small glasses fall below the schema's nominal HALF_MIN=0.05 m sampling-domain constant (not a hard clip; current data already has half_x≈0.035 m)."
+        },
+        "height_m": {
+          "range": [
+            0.08,
+            0.11
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_VARDAGEN_20",
+            "IKEA_365_20"
+          ],
+          "uncertainty": "Product heights; full height = 2*half_z."
+        }
+      },
+      "mass": {
+        "range": [
+          0.14,
+          0.25
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "medium",
+        "source_ids": [
+          "IKEA_VARDAGEN_20",
+          "IKEA_365_20"
+        ],
+        "uncertainty": "EMPTY cup; per-piece IKEA retail weights (net/gross of multipacks divided by count). Glass thickness/design varies widely; range is a prior for ordinary tumblers/beer glasses, not all glassware."
+      },
+      "restitution": {
+        "confidence": "low",
+        "source_ids": [
+          "ILMI_2021_FRICTION",
+          "ENGTB_FRICTION"
+        ],
+        "note": "PLACEHOLDER low-confidence range: no direct glass-cup–surface pair measurement was found. Glass–glass material COR can be ~0.94 for solid glass spheres, but a hollow cup fractures/deforms and breaks at high energy. Treat rigid rebound as a proxy only in low-energy, no-break regime; do not claim breakage physics.",
+        "by_surface": {
+          "wood": [
+            0.2,
+            0.5
+          ],
+          "glass": [
+            0.2,
+            0.55
+          ],
+          "metal": [
+            0.2,
+            0.55
+          ],
+          "plastic": [
+            0.2,
+            0.55
+          ],
+          "tile": [
+            0.2,
+            0.55
+          ],
+          "concrete": [
+            0.2,
+            0.55
+          ],
+          "carpet": [
+            0.05,
+            0.3
+          ],
+          "grass": [
+            0.1,
+            0.4
+          ]
+        }
+      },
+      "damping": {
+        "lin_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*s/m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Dead channel; keep 0."
+        },
+        "ang_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*m*s/rad",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Dead channel; keep 0."
+        }
+      },
+      "examples": [
+        {
+          "name": "IKEA VARDAGEN 20 cl",
+          "capacity_ml": 200,
+          "mass_kg": 0.17,
+          "height_m": 0.1,
+          "source_id": "IKEA_VARDAGEN_20"
+        },
+        {
+          "name": "IKEA 365+ 20 cl",
+          "capacity_ml": 200,
+          "mass_kg": null,
+          "height_m": 0.09,
+          "source_id": "IKEA_365_20"
+        }
+      ],
+      "fill_state": {
+        "default": "empty",
+        "water_addition_kg": "capacity_mL/1000 * 0.997",
+        "note": "A full 20/35/50 cl cup adds ~0.20/0.35/0.50 kg (≈1.1–3× the empty cup mass) and raises the COM; a full vs empty glass therefore cannot share one mass prior. Water slosh is not modelled; use only a rigid filled-mass proxy or exclude fill changes."
+      },
+      "confidence_overall": "medium for empty mass/height; low for radius/e/μ; breakage not modelled",
+      "notes": [
+        "Thin-walled cylinder inertia is much larger than a solid cylinder of the same mass/envelope: I_z = m r^2 vs 1/2 m r^2 (≈2×), transverse ≈3.5× for r~0.04 m, h~0.14 m. MuJoCo density=mass/volume sets total mass right but inertia too low; no inertia field in ENTIA.",
+        "Real glass is tapered/hollow with a thick base; the solid-cylinder proxy is an outer-envelope approximation only.",
+        "Breakage/fracture/rain of shards is outside the current rigid-body ENTIA; either (a) use only as low-energy unbreakable proxy with this caveat, or (b) skip glass in training/eval and keep it as a held-out OOD demo."
+      ]
+    },
+    "glass_cup_medium": {
+      "kind": "object",
+      "priority": "core",
+      "contact_material": "glass",
+      "type": "dynamic",
+      "shape": "cylinder",
+      "hollow_proxy": true,
+      "breakage_modelled": false,
+      "capacity_ml": {
+        "range": [
+          300,
+          400
+        ],
+        "unit": "mL",
+        "distribution": "uniform",
+        "confidence": "medium",
+        "source_ids": [
+          "IKEA_POKAL_35",
+          "IKEA_VARDAGEN_31",
+          "IKEA_PILLERSTARR_30"
+        ],
+        "uncertainty": "Capacity labels follow the IKEA product examples; outer envelope is a solid cylinder (not a real hollow tapered glass)."
+      },
+      "geometry": {
+        "radius_m": {
+          "range": [
+            0.033,
+            0.047
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "IKEA_POKAL_35",
+            "IKEA_VARDAGEN_31",
+            "IKEA_PILLERSTARR_30"
+          ],
+          "uncertainty": "Outer-envelope radius; partly derived from product height/capacity and known diameters. Very small glasses fall below the schema's nominal HALF_MIN=0.05 m sampling-domain constant (not a hard clip; current data already has half_x≈0.035 m)."
+        },
+        "height_m": {
+          "range": [
+            0.09,
+            0.14
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_POKAL_35",
+            "IKEA_VARDAGEN_31",
+            "IKEA_PILLERSTARR_30"
+          ],
+          "uncertainty": "Product heights; full height = 2*half_z."
+        }
+      },
+      "mass": {
+        "range": [
+          0.16,
+          0.42
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "medium",
+        "source_ids": [
+          "IKEA_POKAL_35",
+          "IKEA_VARDAGEN_31",
+          "IKEA_PILLERSTARR_30"
+        ],
+        "uncertainty": "EMPTY cup; per-piece IKEA retail weights (net/gross of multipacks divided by count). Glass thickness/design varies widely; range is a prior for ordinary tumblers/beer glasses, not all glassware."
+      },
+      "restitution": {
+        "confidence": "low",
+        "source_ids": [
+          "ILMI_2021_FRICTION",
+          "ENGTB_FRICTION"
+        ],
+        "note": "PLACEHOLDER low-confidence range: no direct glass-cup–surface pair measurement was found. Glass–glass material COR can be ~0.94 for solid glass spheres, but a hollow cup fractures/deforms and breaks at high energy. Treat rigid rebound as a proxy only in low-energy, no-break regime; do not claim breakage physics.",
+        "by_surface": {
+          "wood": [
+            0.2,
+            0.5
+          ],
+          "glass": [
+            0.2,
+            0.55
+          ],
+          "metal": [
+            0.2,
+            0.55
+          ],
+          "plastic": [
+            0.2,
+            0.55
+          ],
+          "tile": [
+            0.2,
+            0.55
+          ],
+          "concrete": [
+            0.2,
+            0.55
+          ],
+          "carpet": [
+            0.05,
+            0.3
+          ],
+          "grass": [
+            0.1,
+            0.4
+          ]
+        }
+      },
+      "damping": {
+        "lin_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*s/m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Dead channel; keep 0."
+        },
+        "ang_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*m*s/rad",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Dead channel; keep 0."
+        }
+      },
+      "examples": [
+        {
+          "name": "IKEA POKAL 35 cl",
+          "capacity_ml": 350,
+          "mass_kg": 0.38,
+          "height_m": 0.14,
+          "diameter_m": 0.09,
+          "source_id": "IKEA_POKAL_35"
+        },
+        {
+          "name": "IKEA VARDAGEN 31 cl",
+          "capacity_ml": 310,
+          "mass_kg": 0.25,
+          "height_m": 0.11,
+          "source_id": "IKEA_VARDAGEN_31"
+        },
+        {
+          "name": "IKEA PILLERSTARR 30 cl",
+          "capacity_ml": 300,
+          "mass_kg": 0.16,
+          "height_m": 0.09,
+          "source_id": "IKEA_PILLERSTARR_30"
+        }
+      ],
+      "fill_state": {
+        "default": "empty",
+        "water_addition_kg": "capacity_mL/1000 * 0.997",
+        "note": "A full 20/35/50 cl cup adds ~0.20/0.35/0.50 kg (≈1.1–3× the empty cup mass) and raises the COM; a full vs empty glass therefore cannot share one mass prior. Water slosh is not modelled; use only a rigid filled-mass proxy or exclude fill changes."
+      },
+      "confidence_overall": "medium for empty mass/height; low for radius/e/μ; breakage not modelled",
+      "notes": [
+        "Thin-walled cylinder inertia is much larger than a solid cylinder of the same mass/envelope: I_z = m r^2 vs 1/2 m r^2 (≈2×), transverse ≈3.5× for r~0.04 m, h~0.14 m. MuJoCo density=mass/volume sets total mass right but inertia too low; no inertia field in ENTIA.",
+        "Real glass is tapered/hollow with a thick base; the solid-cylinder proxy is an outer-envelope approximation only.",
+        "Breakage/fracture/rain of shards is outside the current rigid-body ENTIA; either (a) use only as low-energy unbreakable proxy with this caveat, or (b) skip glass in training/eval and keep it as a held-out OOD demo."
+      ]
+    },
+    "glass_cup_large": {
+      "kind": "object",
+      "priority": "core",
+      "contact_material": "glass",
+      "type": "dynamic",
+      "shape": "cylinder",
+      "hollow_proxy": true,
+      "breakage_modelled": false,
+      "capacity_ml": {
+        "range": [
+          450,
+          600
+        ],
+        "unit": "mL",
+        "distribution": "uniform",
+        "confidence": "medium",
+        "source_ids": [
+          "IKEA_LODRAT_50"
+        ],
+        "uncertainty": "Capacity labels follow the IKEA product examples; outer envelope is a solid cylinder (not a real hollow tapered glass)."
+      },
+      "geometry": {
+        "radius_m": {
+          "range": [
+            0.035,
+            0.05
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "IKEA_LODRAT_50"
+          ],
+          "uncertainty": "Outer-envelope radius; partly derived from product height/capacity and known diameters. Very small glasses fall below the schema's nominal HALF_MIN=0.05 m sampling-domain constant (not a hard clip; current data already has half_x≈0.035 m)."
+        },
+        "height_m": {
+          "range": [
+            0.13,
+            0.17
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LODRAT_50"
+          ],
+          "uncertainty": "Product heights; full height = 2*half_z."
+        }
+      },
+      "mass": {
+        "range": [
+          0.32,
+          0.5
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "medium",
+        "source_ids": [
+          "IKEA_LODRAT_50"
+        ],
+        "uncertainty": "EMPTY cup; per-piece IKEA retail weights (net/gross of multipacks divided by count). Glass thickness/design varies widely; range is a prior for ordinary tumblers/beer glasses, not all glassware."
+      },
+      "restitution": {
+        "confidence": "low",
+        "source_ids": [
+          "ILMI_2021_FRICTION",
+          "ENGTB_FRICTION"
+        ],
+        "note": "PLACEHOLDER low-confidence range: no direct glass-cup–surface pair measurement was found. Glass–glass material COR can be ~0.94 for solid glass spheres, but a hollow cup fractures/deforms and breaks at high energy. Treat rigid rebound as a proxy only in low-energy, no-break regime; do not claim breakage physics.",
+        "by_surface": {
+          "wood": [
+            0.2,
+            0.5
+          ],
+          "glass": [
+            0.2,
+            0.55
+          ],
+          "metal": [
+            0.2,
+            0.55
+          ],
+          "plastic": [
+            0.2,
+            0.55
+          ],
+          "tile": [
+            0.2,
+            0.55
+          ],
+          "concrete": [
+            0.2,
+            0.55
+          ],
+          "carpet": [
+            0.05,
+            0.3
+          ],
+          "grass": [
+            0.1,
+            0.4
+          ]
+        }
+      },
+      "damping": {
+        "lin_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*s/m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Dead channel; keep 0."
+        },
+        "ang_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*m*s/rad",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ],
+          "uncertainty": "Dead channel; keep 0."
+        }
+      },
+      "examples": [
+        {
+          "name": "IKEA LODRÄT 50 cl",
+          "capacity_ml": 500,
+          "mass_kg": 0.39,
+          "height_m": 0.16,
+          "diameter_m": 0.08,
+          "source_id": "IKEA_LODRAT_50"
+        }
+      ],
+      "fill_state": {
+        "default": "empty",
+        "water_addition_kg": "capacity_mL/1000 * 0.997",
+        "note": "A full 20/35/50 cl cup adds ~0.20/0.35/0.50 kg (≈1.1–3× the empty cup mass) and raises the COM; a full vs empty glass therefore cannot share one mass prior. Water slosh is not modelled; use only a rigid filled-mass proxy or exclude fill changes."
+      },
+      "confidence_overall": "medium for empty mass/height; low for radius/e/μ; breakage not modelled",
+      "notes": [
+        "Thin-walled cylinder inertia is much larger than a solid cylinder of the same mass/envelope: I_z = m r^2 vs 1/2 m r^2 (≈2×), transverse ≈3.5× for r~0.04 m, h~0.14 m. MuJoCo density=mass/volume sets total mass right but inertia too low; no inertia field in ENTIA.",
+        "Real glass is tapered/hollow with a thick base; the solid-cylinder proxy is an outer-envelope approximation only.",
+        "Breakage/fracture/rain of shards is outside the current rigid-body ENTIA; either (a) use only as low-energy unbreakable proxy with this caveat, or (b) skip glass in training/eval and keep it as a held-out OOD demo."
+      ]
+    },
+    "book": {
+      "kind": "object",
+      "priority": "extension",
+      "contact_material": "paper",
+      "type": "dynamic",
+      "shape": "box",
+      "geometry": {
+        "half_m": {
+          "x": {
+            "range": [
+              0.09,
+              0.15
+            ],
+            "unit": "m",
+            "distribution": "uniform",
+            "confidence": "low",
+            "source_ids": [
+              "ISO_216"
+            ],
+            "uncertainty": "Cover: A4/A5-ish book footprint; 210×297 mm A4 → half 0.105×0.1485 m, rounded to a range."
+          },
+          "y": {
+            "range": [
+              0.06,
+              0.105
+            ],
+            "unit": "m",
+            "distribution": "uniform",
+            "confidence": "low",
+            "source_ids": [
+              "ISO_216"
+            ],
+            "uncertainty": "Half width; A4 half 0.1485 m is at the top of the x range; smaller trade books covered."
+          },
+          "z": {
+            "range": [
+              0.004,
+              0.018
+            ],
+            "unit": "m",
+            "distribution": "uniform",
+            "confidence": "low",
+            "source_ids": [
+              "ISO_216"
+            ],
+            "uncertainty": "Half thickness 8–36 mm."
+          }
+        }
+      },
+      "mass": {
+        "range": [
+          0.25,
+          1.8
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "low",
+        "source_ids": [
+          "ISO_216"
+        ],
+        "uncertainty": "ROUGH derived estimate: A4 80 g/m² sheet = 5.0 g; 300 sheets ≈ 1.5 kg plus cover; 0.25–1.8 kg spans thin paperback to thick textbook. No direct weighed book set was collected."
+      },
+      "restitution": {
+        "confidence": "low",
+        "source_ids": [
+          "ENGTB_FRICTION"
+        ],
+        "note": "Coarse placeholder; paper cover deforms and flaps, not a rigid body. Do not use for e claims.",
+        "by_surface": {
+          "wood": [
+            0.05,
+            0.3
+          ],
+          "glass": [
+            0.05,
+            0.3
+          ],
+          "metal": [
+            0.05,
+            0.3
+          ],
+          "plastic": [
+            0.05,
+            0.3
+          ],
+          "tile": [
+            0.05,
+            0.3
+          ],
+          "concrete": [
+            0.05,
+            0.3
+          ],
+          "carpet": [
+            0.03,
+            0.25
+          ],
+          "grass": [
+            0.05,
+            0.3
+          ]
+        }
+      },
+      "damping": {
+        "lin_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*s/m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ]
+        },
+        "ang_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*m*s/rad",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ]
+        }
+      },
+      "confidence_overall": "low (extension only; not used in pilot QA)"
+    },
+    "brick": {
+      "kind": "object",
+      "priority": "extension",
+      "contact_material": "fired_clay",
+      "type": "dynamic",
+      "shape": "box",
+      "geometry": {
+        "half_m": {
+          "x": {
+            "range": [
+              0.12,
+              0.12
+            ],
+            "unit": "m",
+            "distribution": "uniform",
+            "confidence": "medium",
+            "source_ids": [
+              "GB_T_5101_2017"
+            ],
+            "uncertainty": "GB/T 5101-2017 nominal 240 mm length → half 0.12 m."
+          },
+          "y": {
+            "range": [
+              0.0575,
+              0.0575
+            ],
+            "unit": "m",
+            "distribution": "uniform",
+            "confidence": "medium",
+            "source_ids": [
+              "GB_T_5101_2017"
+            ],
+            "uncertainty": "115 mm width → half 0.0575 m."
+          },
+          "z": {
+            "range": [
+              0.0265,
+              0.0265
+            ],
+            "unit": "m",
+            "distribution": "uniform",
+            "confidence": "medium",
+            "source_ids": [
+              "GB_T_5101_2017"
+            ],
+            "uncertainty": "53 mm height → half 0.0265 m."
+          }
+        }
+      },
+      "mass": {
+        "range": [
+          2.0,
+          2.7
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "low",
+        "source_ids": [
+          "GB_T_5101_2017",
+          "WOOD_HANDBOOK_2010"
+        ],
+        "uncertainty": "ROUGH: volume 0.24×0.115×0.053 = 0.0014628 m³ × fired-clay density ~1600–1800 kg/m³ → 2.34–2.63 kg; widened to 2.0–2.7. Density source not first-hand for this brick; weigh samples."
+      },
+      "restitution": {
+        "confidence": "low",
+        "source_ids": [
+          "ENGTB_FRICTION"
+        ],
+        "note": "Coarse placeholder. Bricks chip/fracture; current engine has no damage model.",
+        "by_surface": {
+          "wood": [
+            0.05,
+            0.25
+          ],
+          "glass": [
+            0.05,
+            0.3
+          ],
+          "metal": [
+            0.05,
+            0.3
+          ],
+          "plastic": [
+            0.05,
+            0.3
+          ],
+          "tile": [
+            0.05,
+            0.3
+          ],
+          "concrete": [
+            0.05,
+            0.3
+          ],
+          "carpet": [
+            0.03,
+            0.2
+          ],
+          "grass": [
+            0.05,
+            0.25
+          ]
+        }
+      },
+      "damping": {
+        "lin_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*s/m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ]
+        },
+        "ang_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*m*s/rad",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ]
+        }
+      },
+      "confidence_overall": "low (extension only; not used in pilot QA)"
+    },
+    "plastic_cup": {
+      "kind": "object",
+      "priority": "extension",
+      "contact_material": "plastic_rigid",
+      "type": "dynamic",
+      "shape": "cylinder",
+      "hollow_proxy": true,
+      "capacity_ml": {
+        "range": [
+          200,
+          300
+        ],
+        "unit": "mL",
+        "distribution": "uniform",
+        "confidence": "low",
+        "source_ids": [
+          "IKEA_PILLERSTARR_30"
+        ],
+        "uncertainty": "Typical drinking cup; no product weigh set collected."
+      },
+      "geometry": {
+        "radius_m": {
+          "range": [
+            0.03,
+            0.04
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "EXXON_PP"
+          ],
+          "uncertainty": "Rough outer radius from capacity/height; hollow thin wall."
+        },
+        "height_m": {
+          "range": [
+            0.08,
+            0.12
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "EXXON_PP"
+          ],
+          "uncertainty": "Rough height."
+        }
+      },
+      "mass": {
+        "range": [
+          0.02,
+          0.06
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "low",
+        "source_ids": [
+          "EXXON_PP"
+        ],
+        "uncertainty": "ROUGH derived: thin PP wall (0.5–1.5 mm) × ~0.02–0.03 m² × 900 kg/m³ → ~10–40 g; widened to 20–60 g. Weigh actual cup."
+      },
+      "restitution": {
+        "confidence": "low",
+        "source_ids": [
+          "ENGTB_FRICTION"
+        ],
+        "note": "Coarse placeholder; thin plastic deforms/rings.",
+        "by_surface": {
+          "wood": [
+            0.15,
+            0.5
+          ],
+          "glass": [
+            0.15,
+            0.5
+          ],
+          "metal": [
+            0.15,
+            0.5
+          ],
+          "plastic": [
+            0.15,
+            0.5
+          ],
+          "tile": [
+            0.15,
+            0.5
+          ],
+          "concrete": [
+            0.15,
+            0.5
+          ],
+          "carpet": [
+            0.05,
+            0.3
+          ],
+          "grass": [
+            0.1,
+            0.4
+          ]
+        }
+      },
+      "damping": {
+        "lin_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*s/m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ]
+        },
+        "ang_damp": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "unit": "N*m*s/rad",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [
+            "MUJOCO_MODELING"
+          ]
+        }
+      },
+      "confidence_overall": "low (extension only; not used in pilot QA)"
+    }
+  },
+  "surfaces": {
+    "table_wood": {
+      "kind": "table",
+      "type": "static",
+      "mass_in_schema_kg": 0.0,
+      "friction_in_schema": 0.0,
+      "friction_note": "Current convention: static support friction=0 so MuJoCo max(f_obj,f_support)=f_obj=sampled pair μ. The floor/table material is a sampling context, not a visible static feature unless you deliberately change this (requires retraining).",
+      "placement": {
+        "top_height_m": {
+          "range": [
+            0.7,
+            0.78
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Dining/desk-height examples: LISABO 74 cm, LAGKAPTEN desk 73–75 cm. Coffee-table height 47 cm (IKEA ÄSPERÖD) is outside this template range."
+        }
+      },
+      "restitution_note": "Static geoms do not supply contact restitution in this backend; the moving object's restitution is used. Keep static e=0.",
+      "material": "wood",
+      "geometry": {
+        "shape": "box",
+        "half_x_m": {
+          "range": [
+            0.5,
+            0.9
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Half length 1.0–1.8 m; LISABO 1.40 m, LAGKAPTEN 1.20 m. Note half_x can exceed schema sampling-domain HALF_MAX=0.6 (not a hard clip; existing v1.1 furniture tables go to 0.8)."
+        },
+        "half_y_m": {
+          "range": [
+            0.3,
+            0.45
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Half width 0.6–0.9 m; LISABO 0.78 m, LAGKAPTEN 0.60 m."
+        },
+        "half_z_m": {
+          "range": [
+            0.008,
+            0.02
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Full top thickness 16–40 mm; LAGKAPTEN is 34 mm (particleboard/honeycomb, not solid wood)."
+        }
+      },
+      "mass_metadata": {
+        "range": [
+          8.0,
+          25.0
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "low",
+        "source_ids": [
+          "IKEA_LISABO",
+          "IKEA_LAGKAPTEN"
+        ],
+        "uncertainty": "LISABO whole table 19.19 kg; LAGKAPTEN top 8.76 kg. Metadata only; static mass=0."
+      },
+      "mass_note": "Mass is metadata only; static entity enters ENTIA with mass=0 (schema static mass is unused for static bodies).",
+      "examples": [
+        {
+          "name": "IKEA LISABO table (ash veneer)",
+          "length_m": 1.4,
+          "width_m": 0.78,
+          "height_m": 0.74,
+          "mass_kg": 19.19,
+          "source_id": "IKEA_LISABO"
+        },
+        {
+          "name": "IKEA LAGKAPTEN table top",
+          "length_m": 1.2,
+          "width_m": 0.6,
+          "thickness_m": 0.034,
+          "mass_kg": 8.76,
+          "source_id": "IKEA_LAGKAPTEN"
+        }
+      ],
+      "confidence": "medium (geometry), low (mass/friction outcome)",
+      "notes": [
+        "Treat the tabletop as a static box slab at height top_z; the existing family_furniture legs are `parts` in MuJoCo only and are NOT in ENTIA static or contact labels. For glass/stone/ceramic objects, protect from breakage: this proxy is unbreakable."
+      ]
+    },
+    "table_glass": {
+      "kind": "table",
+      "type": "static",
+      "mass_in_schema_kg": 0.0,
+      "friction_in_schema": 0.0,
+      "friction_note": "Current convention: static support friction=0 so MuJoCo max(f_obj,f_support)=f_obj=sampled pair μ. The floor/table material is a sampling context, not a visible static feature unless you deliberately change this (requires retraining).",
+      "placement": {
+        "top_height_m": {
+          "range": [
+            0.7,
+            0.78
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Dining/desk-height examples: LISABO 74 cm, LAGKAPTEN desk 73–75 cm. Coffee-table height 47 cm (IKEA ÄSPERÖD) is outside this template range."
+        }
+      },
+      "restitution_note": "Static geoms do not supply contact restitution in this backend; the moving object's restitution is used. Keep static e=0.",
+      "material": "glass",
+      "geometry": {
+        "shape": "box",
+        "half_x_m": {
+          "range": [
+            0.5,
+            0.9
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Half length 1.0–1.8 m; LISABO 1.40 m, LAGKAPTEN 1.20 m. Note half_x can exceed schema sampling-domain HALF_MAX=0.6 (not a hard clip; existing v1.1 furniture tables go to 0.8)."
+        },
+        "half_y_m": {
+          "range": [
+            0.3,
+            0.45
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Half width 0.6–0.9 m; LISABO 0.78 m, LAGKAPTEN 0.60 m."
+        },
+        "half_z_m": {
+          "range": [
+            0.003,
+            0.006
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [],
+          "uncertainty": "Full glass top thickness 6–12 mm (typical range; no product thickness quoted in the cited IKEA page)."
+        }
+      },
+      "mass_metadata": {
+        "range": [
+          10.0,
+          30.0
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "low",
+        "source_ids": [
+          "IKEA_ASPEROD"
+        ],
+        "uncertainty": "ROUGH: e.g. 1.2×0.6×0.01 m × 2500 kg/m³ = 18 kg; glass coffee-table example 22.21 kg (different size/height). Metadata only."
+      },
+      "mass_note": "Mass is metadata only; static entity enters ENTIA with mass=0 (schema static mass is unused for static bodies).",
+      "examples": [
+        {
+          "name": "IKEA ÄSPERÖD glass coffee table (mass example only)",
+          "length_m": 1.15,
+          "width_m": 0.58,
+          "height_m": 0.47,
+          "mass_kg": 22.21,
+          "source_id": "IKEA_ASPEROD"
+        }
+      ],
+      "confidence": "low",
+      "notes": [
+        "Glass table top proxy is unbreakable; real glass can shatter. Use low-energy contacts or exclude high-energy impacts. Friction anchors: glass–wood/glass/metal/plastic from IOP 2021 (see object contact material rows)."
+      ]
+    },
+    "table_metal": {
+      "kind": "table",
+      "type": "static",
+      "mass_in_schema_kg": 0.0,
+      "friction_in_schema": 0.0,
+      "friction_note": "Current convention: static support friction=0 so MuJoCo max(f_obj,f_support)=f_obj=sampled pair μ. The floor/table material is a sampling context, not a visible static feature unless you deliberately change this (requires retraining).",
+      "placement": {
+        "top_height_m": {
+          "range": [
+            0.7,
+            0.78
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Dining/desk-height examples: LISABO 74 cm, LAGKAPTEN desk 73–75 cm. Coffee-table height 47 cm (IKEA ÄSPERÖD) is outside this template range."
+        }
+      },
+      "restitution_note": "Static geoms do not supply contact restitution in this backend; the moving object's restitution is used. Keep static e=0.",
+      "material": "metal",
+      "geometry": {
+        "shape": "box",
+        "half_x_m": {
+          "range": [
+            0.5,
+            0.9
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Half length 1.0–1.8 m; LISABO 1.40 m, LAGKAPTEN 1.20 m. Note half_x can exceed schema sampling-domain HALF_MAX=0.6 (not a hard clip; existing v1.1 furniture tables go to 0.8)."
+        },
+        "half_y_m": {
+          "range": [
+            0.3,
+            0.45
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Half width 0.6–0.9 m; LISABO 0.78 m, LAGKAPTEN 0.60 m."
+        },
+        "half_z_m": {
+          "range": [
+            0.001,
+            0.01
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [],
+          "uncertainty": "Full top thickness 2–20 mm as a proxy for sheet/hollow metal tops; no product thickness measured."
+        }
+      },
+      "mass_metadata": {
+        "range": [
+          10.0,
+          40.0
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "low",
+        "source_ids": [
+          "HYDRO_AL6060",
+          "STAINLESS_DENSITY"
+        ],
+        "uncertainty": "ROUGH derived: 1.2×0.6×0.002 m × 7850 kg/m³ ≈ 11.3 kg; hollow frames/heavier tops push toward 40 kg. Metadata only."
+      },
+      "mass_note": "Mass is metadata only; static entity enters ENTIA with mass=0 (schema static mass is unused for static bodies).",
+      "examples": [],
+      "confidence": "low",
+      "notes": [
+        "No metal-table product mass set was collected; treat mass and thickness as rough. μ anchors from IOP aluminium-block data (wood/glass/acrylic on aluminium, kinetic ~0.20–0.32)."
+      ]
+    },
+    "table_plastic": {
+      "kind": "table",
+      "type": "static",
+      "mass_in_schema_kg": 0.0,
+      "friction_in_schema": 0.0,
+      "friction_note": "Current convention: static support friction=0 so MuJoCo max(f_obj,f_support)=f_obj=sampled pair μ. The floor/table material is a sampling context, not a visible static feature unless you deliberately change this (requires retraining).",
+      "placement": {
+        "top_height_m": {
+          "range": [
+            0.7,
+            0.78
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Dining/desk-height examples: LISABO 74 cm, LAGKAPTEN desk 73–75 cm. Coffee-table height 47 cm (IKEA ÄSPERÖD) is outside this template range."
+        }
+      },
+      "restitution_note": "Static geoms do not supply contact restitution in this backend; the moving object's restitution is used. Keep static e=0.",
+      "material": "plastic",
+      "geometry": {
+        "shape": "box",
+        "half_x_m": {
+          "range": [
+            0.5,
+            0.9
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Half length 1.0–1.8 m; LISABO 1.40 m, LAGKAPTEN 1.20 m. Note half_x can exceed schema sampling-domain HALF_MAX=0.6 (not a hard clip; existing v1.1 furniture tables go to 0.8)."
+        },
+        "half_y_m": {
+          "range": [
+            0.3,
+            0.45
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "medium",
+          "source_ids": [
+            "IKEA_LISABO",
+            "IKEA_LAGKAPTEN"
+          ],
+          "uncertainty": "Half width 0.6–0.9 m; LISABO 0.78 m, LAGKAPTEN 0.60 m."
+        },
+        "half_z_m": {
+          "range": [
+            0.01,
+            0.02
+          ],
+          "unit": "m",
+          "distribution": "uniform",
+          "confidence": "low",
+          "source_ids": [],
+          "uncertainty": "Full top thickness 20–40 mm proxy for moulded plastic top (may be hollow internally)."
+        }
+      },
+      "mass_metadata": {
+        "range": [
+          5.0,
+          25.0
+        ],
+        "unit": "kg",
+        "distribution": "uniform",
+        "confidence": "low",
+        "source_ids": [
+          "SABIC_ABS"
+        ],
+        "uncertainty": "ROUGH derived: 1.2×0.6×0.03 m × 1040 kg/m³ ≈ 22.5 kg solid ABS; hollow moulded tops lighter (5–15 kg). Metadata only."
+      },
+      "mass_note": "Mass is metadata only; static entity enters ENTIA with mass=0 (schema static mass is unused for static bodies).",
+      "examples": [],
+      "confidence": "low",
+      "notes": [
+        "Plastic top friction uses the acrylic-block surrogate (IOP 2021), not a measurement on the actual plastic. Low confidence."
+      ]
+    },
+    "floor_wood": {
+      "kind": "floor",
+      "type": "static",
+      "material": "wood",
+      "geometry": {
+        "shape": "box",
+        "half_m": [
+          15.0,
+          15.0,
+          0.05
+        ]
+      },
+      "placement": {
+        "top_height_m": 0.0
+      },
+      "mass_in_schema_kg": 0.0,
+      "confidence": "medium (pair-vs-wood anchors); low for pair-specific values",
+      "sources": [
+        "ILMI_2021_FRICTION",
+        "ENGTB_FRICTION"
+      ],
+      "notes": [
+        "Uses current ground geometry GROUND_HALF=(15,15,0.05), top at z=0. Ground friction slot stays 0; pair μ sampled onto the dynamic body."
+      ]
+    },
+    "floor_tile": {
+      "kind": "floor",
+      "type": "static",
+      "material": "tile",
+      "geometry": {
+        "shape": "box",
+        "half_m": [
+          15.0,
+          15.0,
+          0.05
+        ]
+      },
+      "placement": {
+        "top_height_m": 0.0
+      },
+      "mass_in_schema_kg": 0.0,
+      "confidence": "low (no object–tile first-hand measurement found)",
+      "sources": [
+        "ANSI_A326_3_TCNA"
+      ],
+      "notes": [
+        "Use only coarse priors. ANSI A326.3 refers to shoe–tile wet DCOF (≥0.42 for level interior wet spaces), NOT object–tile; it shows wet tile can be much slipperier than dry. Sample dry/wet as separate conditions (wet variant not in v1; note only)."
+      ]
+    },
+    "floor_concrete": {
+      "kind": "floor",
+      "type": "static",
+      "material": "concrete",
+      "geometry": {
+        "shape": "box",
+        "half_m": [
+          15.0,
+          15.0,
+          0.05
+        ]
+      },
+      "placement": {
+        "top_height_m": 0.0
+      },
+      "mass_in_schema_kg": 0.0,
+      "confidence": "low",
+      "sources": [
+        "ENGTB_FRICTION"
+      ],
+      "notes": [
+        "Rubber–dry concrete kinetic 0.6–0.85 (engineering table) gives the ball-on-concrete anchor; glass/paper/brick/plastic on concrete are coarse extrapolations."
+      ]
+    },
+    "floor_carpet": {
+      "kind": "floor",
+      "type": "static",
+      "material": "carpet",
+      "geometry": {
+        "shape": "box",
+        "half_m": [
+          15.0,
+          15.0,
+          0.05
+        ]
+      },
+      "placement": {
+        "top_height_m": 0.0
+      },
+      "mass_in_schema_kg": 0.0,
+      "confidence": "very low (placeholder; soft/compressible surface not modellable here)",
+      "sources": [],
+      "notes": [
+        "No sourced object–carpet μ/e pair; all values in the matrix are coarse engineering placeholders. Carpet compresses and absorbs impact; the rigid floor + restitution model cannot represent its high damping, indentation or rolling resistance. Use only for qualitative OOD domain expansion, not quantitative physics claims."
+      ]
+    },
+    "floor_grass": {
+      "kind": "floor",
+      "type": "static",
+      "material": "grass",
+      "geometry": {
+        "shape": "box",
+        "half_m": [
+          15.0,
+          15.0,
+          0.05
+        ]
+      },
+      "placement": {
+        "top_height_m": 0.0
+      },
+      "mass_in_schema_kg": 0.0,
+      "confidence": "medium for soccer e (thesis); low for all other pairs",
+      "sources": [
+        "THOMAS_2024_GRASS",
+        "FIFA_TURF_REQ_2024",
+        "FIFA_TURF_METHODS_2024"
+      ],
+      "notes": [
+        "Natural grass is soft and anisotropic; the rigid floor proxy cannot represent grass deformation, ball roll resistance (FIFA artificial-turf ball roll 4–10 m equivalent loss ~0.10–0.25) or divots. Soccer ball e on natural grass 0.56–0.76 from a 2024 thesis. Other object–grass values are coarse placeholders."
+      ]
+    }
+  },
+  "pair_friction": {
+    "units": "1",
+    "definition": "Coulomb sliding coefficient sampled for the object–counter-surface pair; approximate prior, not truth.",
+    "columns": [
+      "wood",
+      "glass",
+      "metal",
+      "plastic",
+      "tile",
+      "concrete",
+      "carpet",
+      "grass"
+    ],
+    "rows": {
+      "ball_rubber_leather": {
+        "confidence": "low",
+        "source_ids": [
+          "ENGTB_FRICTION",
+          "ILMI_2021_FRICTION"
+        ],
+        "note": "Proxy anchors: leather–wood 0.3–0.4, leather–oak 0.61/0.52, rubber–dry concrete kinetic 0.6–0.85, rubber–dry asphalt 0.9/0.5–0.8 (Engineering ToolBox). Real basketball grip is a peg/pebble pattern — measure the exact ball/floor pair before trusting.",
+        "ranges": {
+          "wood": [
+            0.45,
+            0.8
+          ],
+          "glass": [
+            0.45,
+            0.8
+          ],
+          "metal": [
+            0.45,
+            0.8
+          ],
+          "plastic": [
+            0.45,
+            0.8
+          ],
+          "tile": [
+            0.45,
+            0.8
+          ],
+          "concrete": [
+            0.55,
+            0.85
+          ],
+          "carpet": [
+            0.5,
+            0.9
+          ],
+          "grass": [
+            0.4,
+            0.9
+          ]
+        }
+      },
+      "ball_synthetic_leather": {
+        "confidence": "low",
+        "source_ids": [
+          "ENGTB_FRICTION",
+          "ILMI_2021_FRICTION"
+        ],
+        "note": "Equipment is leather or synthetic leather (FIFA/IFAB text). Same broad ranges as the basketball rubber/leather proxy; no first-hand soccer-ball–surface μ was found.",
+        "ranges": {
+          "wood": [
+            0.45,
+            0.8
+          ],
+          "glass": [
+            0.45,
+            0.8
+          ],
+          "metal": [
+            0.45,
+            0.8
+          ],
+          "plastic": [
+            0.45,
+            0.8
+          ],
+          "tile": [
+            0.45,
+            0.8
+          ],
+          "concrete": [
+            0.55,
+            0.85
+          ],
+          "carpet": [
+            0.5,
+            0.9
+          ],
+          "grass": [
+            0.4,
+            0.9
+          ]
+        }
+      },
+      "glass": {
+        "confidence": "medium (wood/glass/metal/plastic), low (tile/concrete/carpet/grass)",
+        "source_ids": [
+          "ILMI_2021_FRICTION",
+          "ENGTB_FRICTION"
+        ],
+        "note": "Dry, clean blocks on inclined planes (IOP 2021; rows=plane, cols=load base): glass block on wood plane kinetic 0.254 (static 0.518); glass-on-glass 0.195 (0.301); glass block on aluminium plane 0.204 (0.342); glass block on acrylic plane 0.215 (0.358). Ranges span kinetic–static and small surface variability. Remaining columns extrapolated (coarse). Note reverse orientation differs (wood block on glass plane is 0.235/0.341).",
+        "ranges": {
+          "wood": [
+            0.2,
+            0.55
+          ],
+          "glass": [
+            0.15,
+            0.4
+          ],
+          "metal": [
+            0.15,
+            0.4
+          ],
+          "plastic": [
+            0.15,
+            0.4
+          ],
+          "tile": [
+            0.25,
+            0.55
+          ],
+          "concrete": [
+            0.3,
+            0.6
+          ],
+          "carpet": [
+            0.4,
+            0.8
+          ],
+          "grass": [
+            0.4,
+            0.8
+          ]
+        }
+      },
+      "paper": {
+        "confidence": "low",
+        "source_ids": [
+          "ENGTB_FRICTION"
+        ],
+        "note": "Coarse extrapolation; paper/cover finish varies strongly. Engineering ToolBox gives paper–cast iron 0.20 static only. Measure cover–surface pair.",
+        "ranges": {
+          "wood": [
+            0.25,
+            0.5
+          ],
+          "glass": [
+            0.2,
+            0.45
+          ],
+          "metal": [
+            0.2,
+            0.45
+          ],
+          "plastic": [
+            0.2,
+            0.45
+          ],
+          "tile": [
+            0.25,
+            0.55
+          ],
+          "concrete": [
+            0.3,
+            0.6
+          ],
+          "carpet": [
+            0.4,
+            0.8
+          ],
+          "grass": [
+            0.4,
+            0.8
+          ]
+        }
+      },
+      "fired_clay": {
+        "confidence": "low",
+        "source_ids": [
+          "ENGTB_FRICTION"
+        ],
+        "note": "Anchors: brick–wood 0.6 static, masonry–brick 0.6–0.7 (Engineering ToolBox). Ranges widened; brick surface roughness varies strongly.",
+        "ranges": {
+          "wood": [
+            0.5,
+            0.8
+          ],
+          "glass": [
+            0.4,
+            0.7
+          ],
+          "metal": [
+            0.4,
+            0.7
+          ],
+          "plastic": [
+            0.4,
+            0.7
+          ],
+          "tile": [
+            0.5,
+            0.8
+          ],
+          "concrete": [
+            0.5,
+            0.8
+          ],
+          "carpet": [
+            0.5,
+            0.9
+          ],
+          "grass": [
+            0.4,
+            0.9
+          ]
+        }
+      },
+      "plastic_rigid": {
+        "confidence": "medium (wood/glass/metal/plastic), low (rest)",
+        "source_ids": [
+          "ILMI_2021_FRICTION",
+          "ENGTB_FRICTION"
+        ],
+        "note": "IOP 2021 acrylic blocks (proxy for rigid plastic, not PP specifically; rows=plane, cols=load base): acrylic block on wood plane kinetic 0.285 (static 0.429), acrylic on glass plane 0.202 (0.411), acrylic on aluminium plane 0.242 (0.369), acrylic on acrylic plane 0.250 (0.432). Remaining columns coarse.",
+        "ranges": {
+          "wood": [
+            0.2,
+            0.45
+          ],
+          "glass": [
+            0.15,
+            0.4
+          ],
+          "metal": [
+            0.2,
+            0.45
+          ],
+          "plastic": [
+            0.2,
+            0.45
+          ],
+          "tile": [
+            0.2,
+            0.5
+          ],
+          "concrete": [
+            0.25,
+            0.55
+          ],
+          "carpet": [
+            0.4,
+            0.8
+          ],
+          "grass": [
+            0.4,
+            0.8
+          ]
+        }
+      }
+    }
+  },
+  "auxiliary_and_limitations": {
+    "water_fill": {
+      "density_kg_per_l": 0.997,
+      "unit": "kg/L",
+      "confidence": "high",
+      "source_ids": [
+        "NIST_WATER"
+      ],
+      "rule": "add 0.997 kg per litre of fill capacity to the empty glass mass; COM rises; slosh not modelled",
+      "examples": {
+        "glass_cup_small_20cl": 0.199,
+        "glass_cup_medium_35cl": 0.349,
+        "glass_cup_large_50cl": 0.499
+      },
+      "uncertainty": "water density varies ~0.997–0.999 kg/L over 20–30 °C (negligible vs fill-volume uncertainty); fill level unknown → mass prior is a mixture, not one value"
+    },
+    "basketball_bounce": {
+      "drop_height_m": 1.8,
+      "rebound_underside_m_fiba_equipment": [
+        1.035,
+        1.085
+      ],
+      "rebound_top_m_csd_text": [
+        1.2,
+        1.4
+      ],
+      "e_derived_fiba_equipment": [
+        0.758,
+        0.776
+      ],
+      "e_derived_csd_corrected": [
+        0.748,
+        0.817
+      ],
+      "formula": "e ≈ sqrt(h_out_center / h_in_center)",
+      "source_ids": [
+        "FIBA_EQUIPMENT_2024",
+        "CSD_BASKET_2024"
+      ]
+    },
+    "soccer_bounce": {
+      "drop_height_m": 2.0,
+      "rebound_underside_m": {
+        "FIFA_Quality_Pro_size5": [
+          1.35,
+          1.55
+        ],
+        "FIFA_Quality_or_Basic_size5": [
+          1.25,
+          1.55
+        ]
+      },
+      "e_derived": [
+        0.79,
+        0.88
+      ],
+      "temperature_note": "Requirements quoted at 20 °C; manual also gives 5 °C columns (e.g. Quality Pro 125–155 cm at 5 °C).",
+      "source_ids": [
+        "FIFA_FOOTBALL_MANUAL_2018"
+      ]
+    },
+    "friction_speed_dependence": {
+      "note": "Static μ > kinetic μ in the IOP measurements; MuJoCo's contact model has one sliding μ per geom pair and does not reproduce this hysteresis. Choose a sliding-level value (closer to kinetic) for moving scenes, and remember stick–slip thresholds are not calibrated by this prior."
+    },
+    "breakage_and_damage": {
+      "modelled": false,
+      "affected": [
+        "glass_cup_*",
+        "brick",
+        "table_glass"
+      ],
+      "note": "MuJoCo rigid geoms and ENTIA have no fracture; a glass cup cannot break into shards, a brick cannot chip. Use low-energy unbreakable proxies OR exclude high-energy glass/brick impacts. Never present these rollouts as breakage data. For real breakage you need a separate fracture/particle model and new state representation."
+    },
+    "shell_vs_solid_inertia": {
+      "note": "Balls: solid sphere I=2/5 m r^2 vs thin shell 2/3 m r^2 (×1.67). Glass cup solid cylinder vs thin open shell: I_z=r^2 m vs 0.5 r^2 m (×2); transverse for r=0.04,h=0.14 m ≈ ×3.5. Mass is right via density, inertia is wrong; ENTIA has no inertia feature and shape one-hot cannot fix it. Document the bias; use compound/mesh shapes only if future schema supports inertia."
+    },
+    "rolling_resistance": {
+      "modelled": false,
+      "note": "FIFA artificial turf ball roll 4.0–8.0 m (Quality Pro) / 4.0–10.0 m (Quality) from a 1.0 m-high ramp. Effective loss ratio h/L ≈ 0.10–0.25, an effective rolling-loss coefficient, not Coulomb μ. Current MuJoCo has no rolling resistance; do not equate it to friction. Natural grass values are not established here."
+    },
+    "speed_dependence_of_e": {
+      "note": "Official ball tests are at fixed drop heights (basketball 1.8 m, football 2.0 m; impact ≈ 5.9/6.3 m/s). Coefficient of restitution is speed- and contact-duration-dependent; sampling one class-uniform e is a modelling assumption, not a universal constant. At low speeds e can differ; for glass/brick fracture dominates at high energy."
+    },
+    "wetness": {
+      "note": "Wet floors and wet grass change μ and e (FIFA tests have dry/wet columns; natural-grass COR varied with irrigation). v1 templates are DRY-clean priors; do not silently apply them to wet scenes. Add separate wet templates after measurement."
+    }
+  },
+  "confidence_legend": {
+    "high": "official rule/standard or direct measured value for the relevant quantity; still a prior/range, check conditions",
+    "medium": "retail product specs, official tests for adjacent case, or measured paper with limited conditions",
+    "low": "engineering proxy/extrapolation; no direct measurement for this pair; calibrate before trusting",
+    "very low": "placeholder for qualitative/OOD expansion only"
+  }
+}

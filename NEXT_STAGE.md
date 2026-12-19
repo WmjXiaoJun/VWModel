@@ -198,9 +198,10 @@ $env:PYTHONPATH = (Get-Location).Path
   **P5 全部候选均未超过 best_v12。**
 
 **下一批（按优先级）**：
-1. **数据 P1 pilot（当前最优先）**：按 `runs/DATA_SOURCES_2026-12-20.md §5.b` 做本地新族+域随机化，12,000 accepted
-   （重力/材料/action/支撑，新 seed 200,000,000 起，`data/shards_v12`，不动 v11）；先小规模验证 QA 与 provenance，再扩。
-   外部数据只做辅助：没有可直接转 ENTIA 多体轨迹的公开 MuJoCo 数据集。
+1. **数据 P1 pilot 已生成（2026-12-20）**：`data/shards_v12`，11,450 请求→**9,804 accepted**（14 轴，seed 200M 起，
+   与 v11 零交集；详见 `runs/P1_PILOT_2026-12-20.md`）。下一步把它与 v11 混合训练，先看新轴 OOD 切片
+   （`runs/bench_fast_v12_ood_slices.json` 当前 best_v12 基线 h60=18.24 cm；gravity_double 42.47、tilt15 35.76、
+   low_friction 27.19）是否下降、旧冻结/审计是否不退化。外部数据只做辅助：没有可直接转 ENTIA 多体轨迹的公开 MuJoCo 数据集。
 2. **非仿射表示/输入正则**：LayerNorm/非线性 action/asinh/新初始化，从 stageA 完整 stageB 对照；fold 白化已证明无效。
 3. **support-gap / penetration 训练项**：静态支撑上的运动仍是主要误差源；需要单独做 support-gap 正则并验证 ramp/table 不退化。
 4. **stride 4 或 stride2 更长视界**：必须在 matched even-frame + 审计集 + per-h 上重复验证；注意 h6 / collision / scatter 回退。
@@ -230,3 +231,19 @@ $env:PYTHONPATH = (Get-Location).Path
   静态支撑族仅 9.5%；box 62%。→ 先做 **P1 域随机化 pilot**：12,000 accepted（申请 15,000，seed 200,000,000 起；~33min，~3.9GB），
   重力方向/大小/零重力、材料、3D/多体 action、支撑参数、数量；过 Go 再扩 50,000。新数据放 `data/shards_v12`，**不覆盖 v11、不改维度**。
 - 同步修 provenance：manifest 顶层 backend 写死 `blender`、physics 旧值；新 manifest 应写 `mujoco`/substeps=8/...
+- **已执行**：`tools/gen_p1_pilot.py` + `vwmodel/factory/variation.py`（不修改旧 family），
+  8 进程 216 s 生成 9,804 集；全量扫描无 NaN/Inf、quat 归一、seed/(family,seed) 与 v11 零交集；
+  action 非零帧 0.12%→**0.56%**、非 -9.81z 重力 0.14%→**22.9%**；damping 仍为 0（待修）。
+  另修了 `.gitignore`（`/data/` 只忽略根 data；此前 `vwmodel/data/` 源码包被误忽略、GitHub 缺文件）。
+
+### 8.3 class→物理参数先验（详见 `runs/PHYSICS_PRIORS_2026-12-20.md`，draft `configs/physics_priors.json`）
+
+- 可行的是**带不确定度的 class 模板**，不是“一类一个真值”：FIBA 篮球 750–770mm/580–620g、1.8m 回弹→e≈0.76–0.78；
+  IFAB 足球 68–70cm/410–450g；FIFA 2m 回弹 e≈0.79–0.88；玻璃杯空重/尺寸有产品例但 e/摩擦多为低置信。
+- 14 核心模板（5 动态物体 + 4 桌面 + 5 地面）+ 3 扩展；48 集 class pilot QA 48/48 接受，但 **QA 通过 ≠ 参数真值正确**。
+  **class 暂不进 schema**（只作采样键；要进需 `STATIC_DIM` 扩宽、重生成/重训、leave-one-class-out）。
+- 摩擦是 **object–surface pair**；当前 ground friction=0 + MuJoCo max 规则 → 有效 μ=max(0,f_body)=f_body，
+  所以把 pair μ 写进动态体即可；若地面材质要进 static，需 ground friction 非0并重训。damping 仍为死通道。
+- **玻璃杯破裂当前不支持**：只能做不可碎刚性近似（低能量）或只做 OOD；空心杯同质量实心圆柱的转动惯量也偏大。
+- 视频/图片：不要抓 YouTube；用 COCO (`sports ball`; COCO-Stuff floor) + LVIS (`basketball`, `soccer ball`, `glass`, `dining table`)
+  + 自渲染 MuJoCo 合成数据；它们都没有 ENTIA 的 3D/物理/contact 标签。详见 `runs/VIDEO_DATA_2026-12-20.md`。

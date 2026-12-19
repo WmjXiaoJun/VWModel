@@ -180,7 +180,7 @@ $env:PYTHONPATH = (Get-Location).Path
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## 7. 下一步顺序（P2 通过、P5 第一轮后）
+## 7. 下一步顺序（P2 通过、P5 两轮后）
 
 **P5 第一轮结论（详见 `runs/EXPERIMENT_LOG_2026-12-19.md §6`）**：
 - `dynamic-only loss`：相对 matched control≈0（10.163 vs10.138）→ 不做。
@@ -189,12 +189,15 @@ $env:PYTHONPATH = (Get-Location).Path
   但仍差于 `best_v12`（h60 +1.53%）→ 不替换。
 - 关键控制结论：**从 `best_v12` 以 lr2e-5 再续训 300 步本身 h60 就漂 +2.6%**，所以后续 P5 必须更小 LR / early-stop，且必须带同配置 control。
   **`best_v12` 仍是当前最佳，不动。**
+- **P5 第二轮（低 LR 5e-6、150 步）**：control h60 10.120（仍 +2.42%）、acted4 10.065（相对 control −0.54%，
+  但相对 best +1.87%）；h120 early h60 11.111 vs 10.636。**acted4 仍未超过 best_v12，不采用。**
+  结论：acted4 的相对收益可复现（−1.05% / −0.54%），但“从 best 续训必漂”未解决。
+  **以后验证新损失必须从 stageA（`runs/stride2_s1/ckpt_final.pt`）跑完整 stageB，而不是在已收敛 best 上续训。**
 
 **下一批（按优先级）**：
-1. **P5 第二轮：输入白化 / 表示正则**（pos/lin/ang/action 标准化；可用 `fold weights` 或从 stage1 重训）—
+1. **P5：输入白化 / 表示正则**（pos/lin/ang/action 标准化；可用 `fold weights` 或从 stage1 重训）—
    架构评审给出 1–5% 收益预期；需重新训练第一层或从零微调，成本最高但最可能改变优化问题。
-2. **acted4 的“低 LR + early-stop”复验**：在 `best_v12` 上用 `lr 5e-6~1e-5`、100–150 步，配 matched control；
-   如果能把 control 的续训漂移压到 <0.5% 并保留 acted4 的 −1%，才可能净胜 best_v12。
+2. **从 stageA 重跑新目标（acted4 / support-gap / 新损失）**：不要从 best 续训；训练期间保留 `ckpt_stepN` 并做 early-stop 选择。
 3. **support-gap / penetration 训练项**：静态支撑上的运动仍是主要误差源；需要单独做 support-gap 正则并验证 ramp/table 不退化。
 4. **stride 4 或 stride2 更长视界**：必须在 matched even-frame + 审计集 + per-h 上重复验证；注意 h6 / collision / scatter 回退。
 5. **可选 JEPA-style 辅助表示损失**：仅作为显式状态主损失的附加项（EMA target + stop-grad、防坍缩），先小权重；不做纯 latent 替代。

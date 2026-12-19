@@ -195,3 +195,20 @@ freefall −11.1%、furniture −7.4%、ledge −7.3%、pile −11.1%、shelf �
 
 **best 仍是 `runs/loop/best_v12/ckpt_final.pt`。** 这轮最大的教训：`best_v12` 后再续训 300 步本身会漂
 ~2.6%；以后任何 P5/新损失的对比必须有**同配置 control + 同起点**，并优先用更低 LR / early-stop。
+
+### 6.5 P5 第二轮：低 LR（5e-6，150 步）复验 acted4
+
+因为第一轮的 control 在 lr2e-5/300 步下漂 +2.6%，用 `best_v12` 起点照旧只改 acted 权重，换成
+`lr 5e-6`、`150 步`，并配同配置 control：
+
+| 模型 | horizon60 h60 | horizon120 h60 | horizon120 h120 | 备注 |
+|---|---:|---:|---:|---|
+| best_v12 | **9.881** | **10.636** | **22.968** | 当前最佳 |
+| control low-LR | 10.120 | 11.178 | 24.099 | 相对 best +2.42% / +5.09%（CI 均正） |
+| acted4 low-LR | 10.065 | 11.111 | 23.867 | 相对 control −0.54% / −0.60%（CI 不含 0）；相对 best +1.87% / +4.5% |
+
+- acted4 的“相对 control 改善”在两次训练预算下都复现（−1.05% / −0.54%），说明 **20× acted 权重确实偏大**。
+- 但**低 LR 仍没消除续训漂移**（control 仍 +2.42%）；acted4 的最好结果 10.065 仍没有超过起始 best_v12。
+- 结论：**P5 第二轮不采用 acted4；`best_v12` 保持最佳。** 若继续验证 acted4 的净收益，必须从
+  **stageA（`runs/stride2_s1/ckpt_final.pt`）** 开始跑完整 stageB（而不是在已收敛的 best_v12 上续训），
+  或者先解决“从 best 续训必漂”的检查点选择/学习率问题。

@@ -35,6 +35,8 @@
 > 明确 OOD 边界。训练分布外的通用物理正确性不能保证；审计集误差显著高于冻结基准，说明冻结 72 集偏容易。
 > **ENTIA 不是 JEPA**：它预测显式物理状态（pos/quat/vel + 接触），不是在表征空间做 EMA target 预测；
 > 区别与可行的 JEPA 辅助正则见 [JEPA_VS_ENTIA.md](JEPA_VS_ENTIA.md)。
+> **当前没有用 3DGS/图像训练**（只吃 MuJoCo 状态）；像素→3DGS→ENTIA 能做什么、缺什么见
+> [3DGS_TO_ENTIA.md](3DGS_TO_ENTIA.md)。
 
 ## 0. 直接用起来（模型 API）
 

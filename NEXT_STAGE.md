@@ -202,6 +202,8 @@ $env:PYTHONPATH = (Get-Location).Path
    与 v11 零交集；详见 `runs/P1_PILOT_2026-12-20.md`）。下一步把它与 v11 混合训练，先看新轴 OOD 切片
    （`runs/bench_fast_v12_ood_slices.json` 当前 best_v12 基线 h60=18.24 cm；gravity_double 42.47、tilt15 35.76、
    low_friction 27.19）是否下降、旧冻结/审计是否不退化。外部数据只做辅助：没有可直接转 ENTIA 多体轨迹的公开 MuJoCo 数据集。
+   **MIX1 已试（NO-GO）**：v11+3×v12+4×class 从 stageA 重跑 stageB，冻结 h60 +2.41%、v12 OOD +6.6%、
+   class OOD −5.0%；不替换 best。详见 `runs/MIX1_2026-12-20.md`。下一配方需改（stage1 混入、低 LR 课程、adapter/分域头），不能只硬塞采样权重。
 2. **非仿射表示/输入正则**：LayerNorm/非线性 action/asinh/新初始化，从 stageA 完整 stageB 对照；fold 白化已证明无效。
 3. **support-gap / penetration 训练项**：静态支撑上的运动仍是主要误差源；需要单独做 support-gap 正则并验证 ramp/table 不退化。
 4. **stride 4 或 stride2 更长视界**：必须在 matched even-frame + 审计集 + per-h 上重复验证；注意 h6 / collision / scatter 回退。
@@ -260,3 +262,11 @@ $env:PYTHONPATH = (Get-Location).Path
 - 玻璃杯仍是不可碎刚性近似（低能量）；damping 仍 0；未加 class 输入字段。
 - **AI 视频**（用户生成后给看）：只做感知/定性，不做物理真值；可复制提示词见
   `runs/VIDEO_PROMPTS_2026-12-20.md`。
+
+### 8.5 MIX1 混合训练（NO-GO，2026-12-20）
+
+- `data/shards_mix1`：v11×1 + v12×3 + class×4 = 128,974 集 / 208 hardlink shards；同 stageA/同 stageB 配置 400 步。
+- 冻结 horizon60 h60 **9.881→10.119（+2.41%）**、h120 early h60 10.636→11.129（+4.64%）、
+  v12 OOD 18.24→19.44（+6.6%）、class OOD 12.79→12.15（−5.0%，soccer/basketball 未变）。
+- **不替换 best_v12**；说明简单上采样新数据在 400 步 stageB 预算下挤掉旧精度且没学会新轴。
+  后续需：stage1 阶段混入 / 更低 LR 课程 / adapter 或分域 head / 逐轴 gate，而不是直接把新数据重复塞进 stageB。

@@ -60,7 +60,7 @@ def evaluate(model, ds: ShardDataset, sigma, device: str, batch_size: int = 16,
              huber_delta: float = 1.0, acted_weight: float = 20.0,
              pos_weight: float = 1.0, rot_weight: float = 0.5,
              lin_weight: float = 1.0, ang_weight: float = 0.2,
-             horizon_alpha: float = 0.75):
+             horizon_alpha: float = 0.75, dynamic_only_loss: bool = False):
     import torch
 
     from vwmodel.train.losses import dynamics_loss, entity_weight_from_action
@@ -72,7 +72,10 @@ def evaluate(model, ds: ShardDataset, sigma, device: str, batch_size: int = 16,
         for _ in range(n_batches):
             batch = {k: v.to(device) for k, v in next_batch(ds, batch_size, rng).items()}
             pred = _trim(model.forward_window(batch))
-            loss, terms = dynamics_loss(pred, _targets(batch), batch["entity_mask"], sigma,
+            loss_mask = batch["entity_mask"]
+            if dynamic_only_loss:
+                loss_mask = loss_mask & (batch["static"][..., schema.S_TYPE.start] > 0.5)
+            loss, terms = dynamics_loss(pred, _targets(batch), loss_mask, sigma,
                                         gamma, pos_scale=pos_scale,
                                         entity_weight=entity_weight_from_action(
                                             batch.get("action"), acted=acted_weight),

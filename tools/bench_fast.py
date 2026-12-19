@@ -118,7 +118,7 @@ def make_batch(data, idx, start, horizon, model_stride=1):
 
 
 def bench(ckpt, data, fams, keys, horizon=120, n_windows=3, device="cuda",
-          bs=24, model_stride=1, metric_stride=1):
+          bs=24, model_stride=1, metric_stride=1, clip_floor=False):
     """Free-rollout MPJPE on a fixed physical-frame grid.
 
     model_stride : physical frames advanced per model call (1 or 2; must divide
@@ -148,7 +148,7 @@ def bench(ckpt, data, fams, keys, horizon=120, n_windows=3, device="cuda",
             b = {k: v.to(device) for k, v in
                  make_batch(data, idx, st, horizon, model_stride).items()}
             with torch.no_grad():
-                pred = model.rollout(b, steps, teacher_prob=0.0)
+                pred = model.rollout(b, steps, teacher_prob=0.0, clip_floor=clip_floor)
             mask = b["entity_mask"].cpu().numpy()
             gt = b["pos"][:, 1:].cpu().numpy()
             pp = pred["pos"].cpu().numpy()
@@ -194,6 +194,8 @@ def main():
                     help="physical frames per model call (stride-2 model=2)")
     ap.add_argument("--metric-stride", type=int, default=1,
                     help="score on frames m, 2m, ...; use 2 for both sides of a stride-2 A/B")
+    ap.add_argument("--clip-floor", action="store_true",
+                    help="inference-only z floor projection (diagnostic ablation)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", default="runs/bench_fast.json")
     a = ap.parse_args()
@@ -202,7 +204,8 @@ def main():
     for ck in a.ckpt:
         rows[ck] = bench(ck, data, fams, keys, a.horizon, a.windows, a.device,
                          model_stride=a.model_stride,
-                         metric_stride=a.metric_stride)
+                         metric_stride=a.metric_stride,
+                         clip_floor=a.clip_floor)
         print(ck, {k: v for k, v in rows[ck].items() if k != "per_episode"}, flush=True)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(rows, indent=1), encoding="utf-8")

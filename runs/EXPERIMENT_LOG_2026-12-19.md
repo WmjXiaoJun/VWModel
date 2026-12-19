@@ -131,3 +131,67 @@ freefall −11.1%、furniture −7.4%、ledge −7.3%、pile −11.1%、shelf �
 - 代价：h6 在 early-window +7.5%、审计 +10.8%；collision/scatter 在 horizon120 +4%，审计 table +20%。后续应先把这些回退找回来。
 - 下一步 P5（输入白化、dynamic-only loss 分母、support-gap/penetration、clip_floor 消融）以 `best_v12` 为基线，单变量。
 - 旧 gate 的 7/7 已作废，不再用；新验收 = `tools/verify_model.py` + `tools/bench_fast.py` + `tools/compare_bench.py`。
+
+---
+
+## 6. P5 单变量消融（2026-12-19 晚）
+
+所有 P5 均从 `runs/loop/best_v12/ckpt_final.pt` 出发；训练用同样 stride=2、
+`h 8→30, 300 步, lr2e-5, gamma .98, p .85→.15, contact .35`，只改一个变量。
+评测仍在 `best_v12` 与候选都匹配的偶数物理帧网格上。
+
+### 6.1 dynamic-only loss 分母：NO-GO
+
+改动：`dynamics_loss` 的 `mask` 只保留 dynamic 实体（static 误差恒 0 但曾进分母）。实现：`--dynamic-loss`。
+
+| 评测 | best_v12 | p5_dynloss | 变化（配对 95% CI） |
+|---|---:|---:|---:|
+| horizon=60 全窗口 h60 | 9.881 | 10.163 | **+2.86%** [CI +0.10,+0.46cm]，21 胜 51 负 |
+| horizon=120 early h60 | 10.636 | 11.080 | **+4.17%** [CI +0.04,+0.83cm]，23 胜 49 负 |
+| horizon=120 early h120 | 22.968 | 24.301 | **+5.80%** [CI +0.48,+2.15cm]，18 胜 54 负 |
+
+结论：把 static 从分母去掉（等价提高 static 多场景的损失权重）在该学习率下变差，**不采用**。
+但注意：之后补的 control（同配置续训 300 步、不动 loss）final = h60 10.138，与 dynamic-only 的
+10.163 几乎相同（差 +0.25%），h120 early h60 = 11.060 vs 11.080 也几乎相同。
+**所以 dynamic-only 的净效果≈0；上面相对 best_v12 的退化主要来自“继续训练 300 步”的漂移，不是分母改动。**
+（原分母已经含 weighted mask；所谓"entity_weight 未归一化"并不成立——权重分子/分母都乘了权重，
+ 只是 acted 实体占权重份额；这一点在 P5 复查时确认。）
+
+### 6.2 clip_floor 推理投影：NO-GO
+
+改动：推理时把 z 低于 `half_z*0.9` 的实体抬回、vz 截断。实现：`bench_fast --clip-floor`。
+
+| 评测 | best_v12 | clip_floor | 变化 |
+|---|---:|---:|---:|
+| horizon=60 h60 | 9.881 | 11.345 | **+14.82%**，5 胜 67 负 |
+| horizon=120 early h60 | 10.636 | 11.985 | **+12.68%**，5 胜 67 负 |
+| horizon=120 early h120 | 22.968 | 24.530 | **+6.80%**，10 胜 62 负 |
+
+原因明确：`clip_floor` 把 "z=half_z" 当全局地面，对 ramp / table / shelf / stairs 的支撑高度是错的，
+也破坏了正常的落地弹跳。**不做**。
+
+### 6.3 acted-weight 4 vs control（续训 300 步）
+
+- `p5_dynloss_s1` 的 run 同时有 300 步续训，所以为了判定“动态权重改动的净效果”，再跑了一组
+  **完全相同的 control**（`runs/p5_control_s1`, acted=20）和 `runs/p5_acted4_s1`（acted=4）。
+- **control 最终**：h60 (horizon60) **10.138** vs best_v12 9.881（+2.61%，配对 CI +0.06~+0.44 cm）；
+  horizon120 early h60 **11.060** vs 10.636（+3.98%），h120 24.489 vs 22.968。
+  → 在 `best_v12` 之后再训练 300 步本身会漂移变差（`best_v12` 是 stageB 的 near-sweet-spot）。
+- **acted4 final**：horizon60 h60 **10.031**、h24 3.263、h6 .685；horizon120 early h60 **10.861**、
+  h120 23.995、h24 2.506、h6 .348。
+  - 对 control：h60 full **−1.05%**（配对 95% CI [−1.63,−0.45]%），50 胜 22 负；
+    h120 early h60 **−1.80%**（CI [−3.19,−0.44]%），48 胜 23 负。→ 降低 acted 权重**确实缓解了续训漂移**，是真实的小幅正信号。
+  - 对 best_v12：h60 full **+1.53%**（CI [−0.21,+3.19]%），h120 early h60 +2.1%，h6 .348 vs .345、h24 2.506 vs 2.481、h120 23.995 vs 22.968 都略差。
+  - **结论：acted4 优于 control，但没有超过起始的 best_v12，因此不替换新最佳。**
+    它说明 20× acted 权重可能偏大；但“从 already-tuned best_v12 再训 300 步”的漂移更大，需要更小 LR / early-stop 才能验证净收益。
+
+### 6.4 P5 第一轮总结
+
+| 变量 | 结果 |
+|---|---|
+| dynamic-only loss 分母 | 相对 control ≈0（10.163 vs10.138）；相对 best 退化 → 不做 |
+| clip_floor 推理投影 | h60 +14.8% / h120 +6.8% → 不做 |
+| acted-weight 4 | 优于 control（h60 −1.05%，CI 不含0），但仍差于 best_v12 +1.53% → 不采用 |
+
+**best 仍是 `runs/loop/best_v12/ckpt_final.pt`。** 这轮最大的教训：`best_v12` 后再续训 300 步本身会漂
+~2.6%；以后任何 P5/新损失的对比必须有**同配置 control + 同起点**，并优先用更低 LR / early-stop。

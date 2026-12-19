@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from vwmodel import schema
 from vwmodel.data.dataset import collate
 from vwmodel.train.engine import build_dataset, evaluate
 
@@ -26,7 +27,8 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
                   horizon_mode: str = "gamma", horizon_scale: str = "none",
                   huber_delta: float = 1.0, horizon_alpha: float = 0.75,
                   use_geom: bool = False, geom_lr: float = 3e-4,
-                  freeze_backbone: bool = False, geom_static_only: bool = False):
+                  freeze_backbone: bool = False, geom_static_only: bool = False,
+                  dynamic_only_loss: bool = False):
     import torch
 
     from vwmodel.models.world_model import WorldModel
@@ -89,7 +91,10 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
         batch = {k: v.to(device) for k, v in batch.items()}
         pred = model.rollout(batch, horizon, teacher_prob=p_gt, noise_std=1.0)
         target = {k: batch[k][:, 1:horizon + 1] for k in ("pos", "quat", "linvel", "angvel")}
-        loss, terms = dynamics_loss(pred, target, batch["entity_mask"], sigma, gamma=gamma,
+        loss_mask = batch["entity_mask"]
+        if dynamic_only_loss:
+            loss_mask = loss_mask & (batch["static"][..., schema.S_TYPE.start] > 0.5)
+        loss, terms = dynamics_loss(pred, target, loss_mask, sigma, gamma=gamma,
                                     pos_scale=pos_scale,
                                     entity_weight=entity_weight_from_action(
                                         batch.get("action"), acted=acted_weight),
@@ -119,7 +124,8 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
                              pos_scale=pos_scale, loss_mode=loss_mode,
                              horizon_mode=horizon_mode, horizon_scale=horizon_scale,
                              huber_delta=huber_delta, acted_weight=acted_weight,
-                             horizon_alpha=horizon_alpha)
+                             horizon_alpha=horizon_alpha,
+                             dynamic_only_loss=dynamic_only_loss)
             history["steps"].append(step)
             history["train"].append({"h": horizon, "p": round(p_gt, 3),
                                      **{k: round(float(v), 5) for k, v in terms.items()}})
@@ -143,7 +149,8 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
                 horizon_scale=horizon_scale, horizon_alpha=horizon_alpha,
                 huber_delta=huber_delta, acted_weight=acted_weight,
                 h_start=h_start, h_end=h_end, steps=steps, lr=lr, gamma=gamma,
-                p_start=p_start, p_end=p_end, contact_weight=contact_weight)},
+                p_start=p_start, p_end=p_end, contact_weight=contact_weight,
+                dynamic_only_loss=dynamic_only_loss)},
                 out / "ckpt_last.pt")
     sd = ema.state_dict() if ema is not None else model.state_dict()
     torch.save({"model": sd, "cfg": dict(
@@ -156,7 +163,8 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
         horizon_scale=horizon_scale, horizon_alpha=horizon_alpha,
         huber_delta=huber_delta, acted_weight=acted_weight,
         h_start=h_start, h_end=h_end, steps=steps, lr=lr, gamma=gamma,
-        p_start=p_start, p_end=p_end, contact_weight=contact_weight)},
+        p_start=p_start, p_end=p_end, contact_weight=contact_weight,
+        dynamic_only_loss=dynamic_only_loss)},
         out / "ckpt_final.pt")
     (out / "history.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
     return {"model": model, "history": history}
@@ -205,6 +213,8 @@ def main(argv=None):
                     help="train only the geometry adapter (ablation)")
     ap.add_argument("--geom-static-only", action="store_true",
                     help="use only the 14 static-support features (zero dyn-neighbour block)")
+    ap.add_argument("--dynamic-loss", action="store_true",
+                    help="exclude static bodies from the dynamics loss denominator")
     a = ap.parse_args(argv)
     train_rollout(root=a.root, out_dir=a.out, steps=a.steps, batch_size=a.batch_size,
                   h_start=a.h_start, h_end=a.h_end, lr=a.lr, device=a.device,
@@ -220,7 +230,8 @@ def main(argv=None):
                   horizon_scale=a.horizon_scale, huber_delta=a.huber_delta,
                   horizon_alpha=a.horizon_alpha, use_geom=a.geom, geom_lr=a.geom_lr,
                   freeze_backbone=a.freeze_backbone,
-                  geom_static_only=a.geom_static_only)
+                  geom_static_only=a.geom_static_only,
+                  dynamic_only_loss=a.dynamic_loss)
 
 
 if __name__ == "__main__":

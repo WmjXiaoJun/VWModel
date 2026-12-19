@@ -180,13 +180,22 @@ $env:PYTHONPATH = (Get-Location).Path
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## 7. 下一步顺序（P2 通过后）
+## 7. 下一步顺序（P2 通过、P5 第一轮后）
 
-1. **P5 低风险卫生项（下一个最优先，单变量）**：输入白化（pos/lin/ang/action）、loss 分母只算 dynamic 实体、
-   support-gap/penetration、`clip_floor` 推理消融。以 `best_v12` 为基线，每项 400–600 步；目标 1–5%。
-2. **时间杠杆继续（有前提）**：先确认 `best_v12` 的提升在更多评测集（102 集审计、per-h 独立窗口）稳定；
-   再做 stride4 或更长的 stride2 训练（注意 h6 退化、collision/scatter 个别族回退）。每次必须用 matched even-frame 口径 + paired CI + 审计集。
-3. **长视界损失**：在 `best_v12` 上只在补齐短视界 anchor / horizon mixture 与按 `teacher_prob` 调权后再试一次；不再纯 uniform 网格搜索。
-4. **P1b PairBlock / P3 成对冲量**：只有重新设计静态几何（attention bias / passive-only）并出现 ≥5% 配对显著信号后才值得上；
-   当前 additive adapter 不再继续。
-5. **验收口径**：`tools/verify_model.py` + `tools/bench_fast.py` + `tools/compare_bench.py`；旧 gate/7-7 数字已作废，不再引用。
+**P5 第一轮结论（详见 `runs/EXPERIMENT_LOG_2026-12-19.md §6`）**：
+- `dynamic-only loss`：相对 matched control≈0（10.163 vs10.138）→ 不做。
+- `clip_floor` 推理：h60 +14.8%、h120 +6.8% → 不做。
+- `acted-weight 4`：优于 control（h60 −1.05%，CI [−1.63,−0.45]%；h120 early h60 −1.80%），
+  但仍差于 `best_v12`（h60 +1.53%）→ 不替换。
+- 关键控制结论：**从 `best_v12` 以 lr2e-5 再续训 300 步本身 h60 就漂 +2.6%**，所以后续 P5 必须更小 LR / early-stop，且必须带同配置 control。
+  **`best_v12` 仍是当前最佳，不动。**
+
+**下一批（按优先级）**：
+1. **P5 第二轮：输入白化 / 表示正则**（pos/lin/ang/action 标准化；可用 `fold weights` 或从 stage1 重训）—
+   架构评审给出 1–5% 收益预期；需重新训练第一层或从零微调，成本最高但最可能改变优化问题。
+2. **acted4 的“低 LR + early-stop”复验**：在 `best_v12` 上用 `lr 5e-6~1e-5`、100–150 步，配 matched control；
+   如果能把 control 的续训漂移压到 <0.5% 并保留 acted4 的 −1%，才可能净胜 best_v12。
+3. **support-gap / penetration 训练项**：静态支撑上的运动仍是主要误差源；需要单独做 support-gap 正则并验证 ramp/table 不退化。
+4. **stride 4 或 stride2 更长视界**：必须在 matched even-frame + 审计集 + per-h 上重复验证；注意 h6 / collision / scatter 回退。
+5. **可选 JEPA-style 辅助表示损失**：仅作为显式状态主损失的附加项（EMA target + stop-grad、防坍缩），先小权重；不做纯 latent 替代。
+6. **验收口径**：`tools/verify_model.py` + `tools/bench_fast.py` + `tools/compare_bench.py`；旧 gate/7-7 数字已作废，不再引用。

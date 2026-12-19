@@ -55,3 +55,40 @@ JEPA-ish:  s_t --enc--> z_t --predictor--> z_hat_{t+1}
 - **现在做的不是 JEPA**；准确说是：**实体集显式状态预测器 + 解析刚体积分器 + 接触辅助头的 world model / neural physics engine**。
 - 可以借鉴 JEPA 的表征目标/EMA teacher，但应在显式状态主任务上做“辅助项”，而不是把整个模型改名为 JEPA。
 - 评测时也要按这个定位：验证的是“在训练分布内的显式物理状态预测精度”，不是“通用视觉/物理表征已对齐”。
+
+## 5. 那 ENTIA 是不是没有 JEPA 的“表征塌陷”缺点？是不是更强？
+
+### 5.1 塌陷风险
+
+- **标准意义上的 joint-embedding collapse 在 ENTIA 里结构上基本不存在。**
+  JEPA 的主损失是 `||pred(enc(x)) - enc_target(y)||`；如果 encoder 把所有输入映到同一个常量，损失可以为 0。
+  因此 JEPA 需要 EMA target / stop-grad / 多视图或防坍缩正则来避免退化解。
+  ENTIA 的主损失直接约束 `pos / quat / linvel / angvel / contact` 对 MuJoCo 真值的误差；
+  encoder 输出恒定会导致输出恒定，直接产生巨大状态误差，**没有“所有实体表征相同即零损失”的捷径**。
+  解析积分器、静态体锁定和物理状态通道也各自提供了锚点。
+- 但“没有 JEPA 式塌陷”不等于没有退化：
+  - 模型仍可能忽略部分输入（例如不看 action、忽略少数实体），我们的 `action_changes_prediction` / 实体等变检查能发现一部分；
+  - 可能过拟合训练分布、在 OOD/长视界发散（实测 h120 约 23–32 cm）；
+  - 可能出现 mode averaging、接触误判、少数族回退（stride2 上 collision/scatter/table 仍会变差）。
+  这些属于**监督拟合误差 / 分布外泛化问题**，不是 joint-embedding collapse。
+
+### 5.2 它是否就比 JEPA 强？
+
+**不能这样下结论。** 两者不是同一个 benchmark 上的模型：
+- 我们没有训练过同数据的 JEPA baseline，没有“JEPA h60 = X，ENTIA h60 = Y”的对照；
+- 我们拥有 9.4 万集 MuJoCo 状态真值；ENTIA 直接用它们做监督，信息条件比“只给像素/掩码”的 JEPA 强得多。
+  在这种**有密集物理状态标签**的设定下，显式状态监督通常更样本高效，也不会遇到 joint-embedding 退化解；
+  如果任务是“只有观测、没有状态标签、需要可迁移表征”，JEPA 的数据条件/卖点则更对口。
+- 所以更准确的说法是：
+  **ENTIA 在“已知完整状态、要预测未来显式物理状态”的任务上，避开了 JEPA 的联合嵌入塌陷问题，
+  并且以当前数据量级更合适；但这不是“全面强于 JEPA”的证明。**
+  要比较，必须在同一观测、同一数据、同一评测上训练一个 JEPA 基线。
+
+### 5.3 如果以后想加 JEPA 元素
+
+把 JEPA 作为**辅助正则**最合理：保留显式状态损失 + 解析积分器，另加“预测下一步实体 token 的 EMA target”
+（stop-grad + 防坍缩项）。先用一个小权重验证 h60/h120 是否改善，再决定是否保留；
+不要替换掉目前已经被验证的显式状态主损失。
+
+参考：[I-JEPA (arXiv:2301.08243)](https://arxiv.org/abs/2301.08243) ·
+[JEPAwiki: collapse prevention](https://huggingface.co/spaces/mishig/jepawiki/raw/2367b4a174581dddd277712025843dc75a3e7da4/wiki/concepts/collapse-prevention.md)

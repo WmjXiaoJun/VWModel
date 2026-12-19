@@ -47,6 +47,9 @@
 > 物理参数 class 先验（篮球/足球/玻璃杯/桌子/地板）见 [runs/PHYSICS_PRIORS_2026-12-20.md](runs/PHYSICS_PRIORS_2026-12-20.md)
 > 与 draft `configs/physics_priors.json`；公开图像/视频许可与可用性见
 > [runs/VIDEO_DATA_2026-12-20.md](runs/VIDEO_DATA_2026-12-20.md)。
+> **class pilot 已生成**：`data/shards_class_v1`，1,257 集（8 class × 9 surface × drop/slide；
+> class/material 在 meta sidecar）见 [runs/CLASS_PILOT_2026-12-20.md](runs/CLASS_PILOT_2026-12-20.md)；
+> 给 AI 视频生成用的提示词见 [runs/VIDEO_PROMPTS_2026-12-20.md](runs/VIDEO_PROMPTS_2026-12-20.md)。
 
 ## 0. 直接用起来（模型 API）
 

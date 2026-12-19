@@ -1,0 +1,53 @@
+{
+ "n_per_class": 4,
+ "horizon": 60,
+ "model_stride": 2,
+ "metric_stride": 2,
+ "overall": {
+  "h6_cm": 0.562,
+  "h24_cm": 3.098,
+  "h60_cm": 12.79
+ },
+ "by_class": {
+  "basketball": {
+   "h6_cm": 0.31,
+   "h24_cm": 4.28,
+   "h60_cm": 20.213
+  },
+  "book": {
+   "h6_cm": 0.526,
+   "h24_cm": 2.811,
+   "h60_cm": 8.45
+  },
+  "brick": {
+   "h6_cm": 1.241,
+   "h24_cm": 3.548,
+   "h60_cm": 6.952
+  },
+  "glass_cup_large": {
+   "h6_cm": 0.597,
+   "h24_cm": 2.92,
+   "h60_cm": 10.105
+  },
+  "glass_cup_medium": {
+   "h6_cm": 0.537,
+   "h24_cm": 2.28,
+   "h60_cm": 10.966
+  },
+  "glass_cup_small": {
+   "h6_cm": 0.547,
+   "h24_cm": 2.111,
+   "h60_cm": 8.783
+  },
+  "plastic_cup": {
+   "h6_cm": 0.569,
+   "h24_cm": 3.183,
+   "h60_cm": 9.143
+  },
+  "soccer_ball": {
+   "h6_cm": 0.173,
+   "h24_cm": 3.654,
+   "h60_cm": 27.708
+  }
+ }
+}

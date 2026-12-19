@@ -247,3 +247,16 @@ $env:PYTHONPATH = (Get-Location).Path
 - **玻璃杯破裂当前不支持**：只能做不可碎刚性近似（低能量）或只做 OOD；空心杯同质量实心圆柱的转动惯量也偏大。
 - 视频/图片：不要抓 YouTube；用 COCO (`sports ball`; COCO-Stuff floor) + LVIS (`basketball`, `soccer ball`, `glass`, `dining table`)
   + 自渲染 MuJoCo 合成数据；它们都没有 ENTIA 的 3D/物理/contact 标签。详见 `runs/VIDEO_DATA_2026-12-20.md`。
+
+### 8.4 class-conditioned MuJoCo pilot（已完成，2026-12-20）
+
+- `vwmodel/factory/class_scenes.py` + `tools/gen_class_pilot.py` 读取 `configs/physics_priors.json` 生成：
+  **1,320 请求 → 1,257 accepted（95.2%）**，seed 300M 起，与 v11/v12 零交集，`data/shards_class_v1`。
+- 8 class × 9 surface（5 floor + 4 table）× `drop` / `slide` = 1257 集；class/material/mode/drop_height
+  在 manifest sidecar，**schema 仍 1.1、36 维不变**。
+- `best_v12` 的 class OOD 探针（4/class，h60）总 **12.79**；soccer_ball 27.71、basketball 20.21 最难，
+  玻璃杯/书/砖 6.95–10.97。详见 `runs/CLASS_PILOT_2026-12-20.md`、
+  `runs/bench_fast_class_ood_slices.json`。
+- 玻璃杯仍是不可碎刚性近似（低能量）；damping 仍 0；未加 class 输入字段。
+- **AI 视频**（用户生成后给看）：只做感知/定性，不做物理真值；可复制提示词见
+  `runs/VIDEO_PROMPTS_2026-12-20.md`。

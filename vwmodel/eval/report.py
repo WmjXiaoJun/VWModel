@@ -35,7 +35,8 @@ def load_model(ckpt: str, device: str = "cpu"):
                        contact_force_gate=bool(cfg.get("contact_force_gate", False)),
                        contact_friction=bool(cfg.get("contact_friction", False)),
                        use_geom=bool(cfg.get("use_geom", False)),
-                       geom_static_only=bool(cfg.get("geom_static_only", False)))
+                       geom_static_only=bool(cfg.get("geom_static_only", False)),
+                       input_norm=bool(cfg.get("input_norm", False)))
     # checkpoints trained before a buffer was introduced simply keep its default
     # (contact_bias = 0 means "uncalibrated", which is what they were)
     missing, unexpected = model.load_state_dict(ck["model"], strict=False)

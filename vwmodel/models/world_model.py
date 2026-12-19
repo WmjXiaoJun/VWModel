@@ -10,13 +10,28 @@ from vwmodel.models.pair_features import GEOM_DIM, pair_geometry
 from vwmodel.models.set_transformer import ISAB
 
 
+# Feature scales used by the optional input whitening.  Values are the
+# shards_v11 statistics (pos/linvel/angvel RMS); action is in Newtons and is
+# scaled to an O(10) range.  The half extents are stored /HALF_SCALE in the
+# static vector; input whitening restores them to metres.
+def input_scale_vector():
+    s = torch.ones(schema.STATIC_DIM + 3 + 6 + 3 + 3 + schema.ACTION_DIM)
+    s[schema.S_HALF] = float(schema.HALF_SCALE)
+    base = schema.STATIC_DIM
+    s[base:base + 3] = 1.0 / 1.8094
+    s[base + 9:base + 12] = 1.0 / 1.3362
+    s[base + 12:base + 15] = 1.0 / 4.0110
+    s[base + 15:base + 21] = 1.0 / 20.0
+    return s
+
+
 class WorldModel(nn.Module):
     def __init__(self, d: int = 128, layers: int = 4, heads: int = 8, inducing: int = 32,
                  dropout: float = 0.0, contact_head: bool = True,
                  gravity_prior: bool = False, action_scale: float = 1.0,
                  action_prior: bool = False, contact_force_gate: bool = False,
                  contact_friction: bool = False, use_geom: bool = False,
-                 geom_static_only: bool = False):
+                 geom_static_only: bool = False, input_norm: bool = False):
         super().__init__()
         self.gravity_prior = gravity_prior
         # forces are stored in Newtons; models trained on action-augmented data use
@@ -58,6 +73,10 @@ class WorldModel(nn.Module):
             self.geom_gate = nn.Parameter(torch.ones(1))
         # static(14) + pos(3) + rot6d(6) + lin(3) + ang(3) + action(6)
         in_dim = schema.STATIC_DIM + 3 + 6 + 3 + 3 + schema.ACTION_DIM
+        self.input_norm = bool(input_norm)
+        # Non-persistent when disabled: old checkpoints have no such buffer.
+        self.register_buffer("input_scale", input_scale_vector(),
+                             persistent=self.input_norm)
         self.entity_in = nn.Sequential(nn.Linear(in_dim, d), nn.GELU(), nn.Linear(d, d))
         self.glob_in = nn.Sequential(nn.Linear(schema.GLOB_DIM, d), nn.GELU(), nn.Linear(d, d))
         self.layers = nn.ModuleList([ISAB(d, heads, inducing, dropout) for _ in range(layers)])
@@ -84,6 +103,8 @@ class WorldModel(nn.Module):
         # Neither made the model reproduce the force->acceleration law, so the
         # channel stays in force units at a per-checkpoint scale (cfg.action_scale).
         feat = torch.cat([static, pos, rot6, lin, ang, action * self.action_scale], dim=-1)
+        if self.input_norm:
+            feat = feat * self.input_scale
         tok = self.entity_in(feat)
         if self.use_geom:
             g_geom = pair_geometry(static, pos, quat, lin, glob, entity_mask)

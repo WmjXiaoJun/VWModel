@@ -212,3 +212,38 @@ freefall −11.1%、furniture −7.4%、ledge −7.3%、pile −11.1%、shelf �
 - 结论：**P5 第二轮不采用 acted4；`best_v12` 保持最佳。** 若继续验证 acted4 的净收益，必须从
   **stageA（`runs/stride2_s1/ckpt_final.pt`）** 开始跑完整 stageB（而不是在已收敛的 best_v12 上续训），
   或者先解决“从 best 续训必漂”的检查点选择/学习率问题。
+
+### 6.6 输入白化（fold weights）——被识别为 Adam 下的 no-op
+
+- 实现：`WorldModel(..., input_norm=True)`；`input_scale` 把 half×16、pos/1.8094、lin/1.3362、
+  ang/4.0110、action/20；stage2 加载旧 checkpoint 时把 scale 折进 `entity_in[0].weight`，
+  **初始输出与 stageA 完全等价**（实际数据最大差 ~3e-7）。
+- 因此从 stageA 用 `--input-norm` 跑完整 stageB：`runs/p5_inputnorm_s1`。
+  **与作对照的 `runs/stride2_s2`（原 stageB）逐 step 比对 val loss：13 个已匹配 step 全部相同到 3 位小数**
+  （例如 step20 .722/.722、step140 .626/.627、step280 .744/.743）。
+- 原因：这是对同一函数的**参数重参数化**（输入乘 s、第一层权 /s），Adam/AdamW 对每参数梯度尺度
+  近似不变；fold 没有改变优化问题。只有 weight decay 对参数尺度的极微小差异。
+- 该 run 因与并行 data-scout 探针抢内存，在 step280 左右 OOM；已从 step250 备份 `ckpt_step250.pt` 续训，
+  但确认 no-op 后主动停止（`p5_inputnorm_s1_resume` 也停止）。
+- **结论：fold-equivalent 输入白化不能作为“输入白化能涨点”的证据，不算一个有效实验；不采用候选。**
+  若真要做输入正则，需要**非仿射**改动（LayerNorm/非线性 action/asinh/从零重训），并另起 stageB 对照。
+  `--input-norm` 保留为实验开关，不宣称收益。
+
+### 6.7 acted4 从 stageA 完整 stageB（同起点、同种子，仅 acted weight 20→4）
+
+为排除“在 best 上续训漂移”，从 `runs/stride2_s1/ckpt_final.pt` 按 `best_v12` 完全相同的 stageB 配置
+（400 步、h8→30、lr2e-5、p .85→.15、gamma .98、stride2）只把 `acted_weight` 20→4。
+
+- 训练期 teacher-forced val loss 在每个日志 step 都低于 best_v12 的轨迹（如 step20 .684 vs .722、step120 .673 vs .716、step180 .660 vs .775）；
+- **但 benchmark 最终基本持平**：
+  - horizon60 h60：9.865 vs 9.881（−0.16%，配对 CI [−0.71,+0.42]%），42 胜 30 负；
+  - horizon120 early h60：10.687 vs 10.636（+0.47%，CI 含 0）；h120 23.078 vs 22.968；h24 2.511 vs 2.481；h6 .333 vs .345。
+- **结论：acted4 完整 stageB 与 best_v12 统计等价，没有超过**；不替换新最佳。
+  val loss 更低不代表 rollout 更好——这也是之后不能拿 teacher-forced val loss 选模的直接证据。
+
+### 6.8 P5 全轮总结（2026-12-19/20）
+
+所有 P5 候选（dynamic-only loss、clip_floor、acted4 续训低LR、acted4 完整 stageB、fold 输入白化）都没有超过
+`best_v12`。**当前最佳保持 `runs/loop/best_v12/ckpt_final.pt`（ENTIA-3s2，stride=2）**。
+P5 code flags 保留为实验开关；下一步应转向“更多不同数据的 P1 pilot”（见 `runs/DATA_SOURCES_2026-12-20.md`）
+或非仿射输入/表示改动，而不是在 `best_v12` 上继续做 loss 微调。

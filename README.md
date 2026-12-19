@@ -37,6 +37,11 @@
 > 区别与可行的 JEPA 辅助正则见 [JEPA_VS_ENTIA.md](JEPA_VS_ENTIA.md)。
 > **当前没有用 3DGS/图像训练**（只吃 MuJoCo 状态）；像素→3DGS→ENTIA 能做什么、缺什么见
 > [3DGS_TO_ENTIA.md](3DGS_TO_ENTIA.md)。
+> **YOLO 只是感知前端**：class+2D bbox 不能给出 3D 位姿/速度/质量/摩擦/接触，类别先验≠物理属性；
+> 缺口、最小验证与接口见 [YOLO_TO_ENTIA.md](YOLO_TO_ENTIA.md)。
+> **“更多不同的 MuJoCo 数据”**：暂无可直接转成 ENTIA 多体轨迹的公开数据集；最实际的是本地 factory
+> 做新族+域随机化（重力/材料/action/支撑等），外部数据集只做窄项评测。调研与 pilot 计划见
+> [runs/DATA_SOURCES_2026-12-20.md](runs/DATA_SOURCES_2026-12-20.md)。
 
 ## 0. 直接用起来（模型 API）
 

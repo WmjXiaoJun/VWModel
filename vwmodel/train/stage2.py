@@ -28,7 +28,7 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
                   huber_delta: float = 1.0, horizon_alpha: float = 0.75,
                   use_geom: bool = False, geom_lr: float = 3e-4,
                   freeze_backbone: bool = False, geom_static_only: bool = False,
-                  dynamic_only_loss: bool = False):
+                  dynamic_only_loss: bool = False, input_norm: bool = False):
     import torch
 
     from vwmodel.models.world_model import WorldModel
@@ -47,7 +47,8 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
                        action_scale=action_scale, action_prior=action_prior,
                        contact_force_gate=contact_force_gate,
                        contact_friction=contact_friction,
-                       use_geom=use_geom, geom_static_only=geom_static_only).to(device)
+                       use_geom=use_geom, geom_static_only=geom_static_only,
+                       input_norm=input_norm).to(device)
     if init:
         ck = torch.load(init, map_location=device)
         # new structural parameters (e.g. contact_damp) may be absent from an
@@ -55,7 +56,17 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
         _, unexpected = model.load_state_dict(ck["model"], strict=False)
         if unexpected:
             raise RuntimeError(f"unexpected keys loading {init}: {sorted(unexpected)}")
+        init_norm = bool(ck.get("cfg", {}).get("input_norm", False))
         print(f"initialised from {init}", flush=True)
+    else:
+        init_norm = False
+    if input_norm and not init_norm:
+        # Fold the input scaling into the first linear layer so a checkpoint
+        # trained on raw scales has *identical* outputs at initialization.
+        # forward multiplies features by input_scale; W_new = W_old / scale.
+        with torch.no_grad():
+            model.entity_in[0].weight.div_(model.input_scale.unsqueeze(0))
+        print("folded input whitening into entity_in[0]", flush=True)
     if freeze_backbone:
         if not use_geom:
             raise ValueError("--freeze-backbone only makes sense with --geom")
@@ -150,7 +161,7 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
                 huber_delta=huber_delta, acted_weight=acted_weight,
                 h_start=h_start, h_end=h_end, steps=steps, lr=lr, gamma=gamma,
                 p_start=p_start, p_end=p_end, contact_weight=contact_weight,
-                dynamic_only_loss=dynamic_only_loss)},
+                dynamic_only_loss=dynamic_only_loss, input_norm=input_norm)},
                 out / "ckpt_last.pt")
     sd = ema.state_dict() if ema is not None else model.state_dict()
     torch.save({"model": sd, "cfg": dict(
@@ -164,7 +175,7 @@ def train_rollout(root: str, out_dir: str, steps: int = 1500, batch_size: int = 
         huber_delta=huber_delta, acted_weight=acted_weight,
         h_start=h_start, h_end=h_end, steps=steps, lr=lr, gamma=gamma,
         p_start=p_start, p_end=p_end, contact_weight=contact_weight,
-        dynamic_only_loss=dynamic_only_loss)},
+        dynamic_only_loss=dynamic_only_loss, input_norm=input_norm)},
         out / "ckpt_final.pt")
     (out / "history.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
     return {"model": model, "history": history}
@@ -215,6 +226,8 @@ def main(argv=None):
                     help="use only the 14 static-support features (zero dyn-neighbour block)")
     ap.add_argument("--dynamic-loss", action="store_true",
                     help="exclude static bodies from the dynamics loss denominator")
+    ap.add_argument("--input-norm", action="store_true",
+                    help="whiten pos/lin/ang/action + half-extent inputs (foldable warm start)")
     a = ap.parse_args(argv)
     train_rollout(root=a.root, out_dir=a.out, steps=a.steps, batch_size=a.batch_size,
                   h_start=a.h_start, h_end=a.h_end, lr=a.lr, device=a.device,
@@ -231,7 +244,7 @@ def main(argv=None):
                   horizon_alpha=a.horizon_alpha, use_geom=a.geom, geom_lr=a.geom_lr,
                   freeze_backbone=a.freeze_backbone,
                   geom_static_only=a.geom_static_only,
-                  dynamic_only_loss=a.dynamic_loss)
+                  dynamic_only_loss=a.dynamic_loss, input_norm=a.input_norm)
 
 
 if __name__ == "__main__":

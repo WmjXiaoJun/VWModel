@@ -180,7 +180,7 @@ $env:PYTHONPATH = (Get-Location).Path
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## 7. 下一步顺序（P2 通过、P5 两轮后）
+## 7. 下一步顺序（P2 通过、P5 三轮后）
 
 **P5 第一轮结论（详见 `runs/EXPERIMENT_LOG_2026-12-19.md §6`）**：
 - `dynamic-only loss`：相对 matched control≈0（10.163 vs10.138）→ 不做。
@@ -193,12 +193,40 @@ $env:PYTHONPATH = (Get-Location).Path
   但相对 best +1.87%）；h120 early h60 11.111 vs 10.636。**acted4 仍未超过 best_v12，不采用。**
   结论：acted4 的相对收益可复现（−1.05% / −0.54%），但“从 best 续训必漂”未解决。
   **以后验证新损失必须从 stageA（`runs/stride2_s1/ckpt_final.pt`）跑完整 stageB，而不是在已收敛 best 上续训。**
+- **P5 第三轮**：① fold 输入白化 = Adam 下的参数重参数化 no-op（val 曲线与 baseline 逐 step 相同，已停止）；
+  ② acted4 从 stageA 完整 stageB：h60 9.865 vs 9.881（−0.16%，CI 含 0）、h120 early 10.687 vs10.636（+0.47%）→ 统计等价，**不替换**。
+  **P5 全部候选均未超过 best_v12。**
 
 **下一批（按优先级）**：
-1. **P5：输入白化 / 表示正则**（pos/lin/ang/action 标准化；可用 `fold weights` 或从 stage1 重训）—
-   架构评审给出 1–5% 收益预期；需重新训练第一层或从零微调，成本最高但最可能改变优化问题。
-2. **从 stageA 重跑新目标（acted4 / support-gap / 新损失）**：不要从 best 续训；训练期间保留 `ckpt_stepN` 并做 early-stop 选择。
+1. **数据 P1 pilot（当前最优先）**：按 `runs/DATA_SOURCES_2026-12-20.md §5.b` 做本地新族+域随机化，12,000 accepted
+   （重力/材料/action/支撑，新 seed 200,000,000 起，`data/shards_v12`，不动 v11）；先小规模验证 QA 与 provenance，再扩。
+   外部数据只做辅助：没有可直接转 ENTIA 多体轨迹的公开 MuJoCo 数据集。
+2. **非仿射表示/输入正则**：LayerNorm/非线性 action/asinh/新初始化，从 stageA 完整 stageB 对照；fold 白化已证明无效。
 3. **support-gap / penetration 训练项**：静态支撑上的运动仍是主要误差源；需要单独做 support-gap 正则并验证 ramp/table 不退化。
 4. **stride 4 或 stride2 更长视界**：必须在 matched even-frame + 审计集 + per-h 上重复验证；注意 h6 / collision / scatter 回退。
 5. **可选 JEPA-style 辅助表示损失**：仅作为显式状态主损失的附加项（EMA target + stop-grad、防坍缩），先小权重；不做纯 latent 替代。
 6. **验收口径**：`tools/verify_model.py` + `tools/bench_fast.py` + `tools/compare_bench.py`；旧 gate/7-7 数字已作废，不再引用。
+
+## 8. 感知与数据路线（2026-12-20）
+
+### 8.1 YOLO → ENTIA（详见 `YOLO_TO_ENTIA.md`）
+
+- **YOLO 只解决“看见什么、2D 落在哪里”**（class + bbox + conf，可选 mask/2D OBB）；不输出 ENTIA 所需
+  的 3D pos/quat/half/linvel/angvel、mass/friction/restitution/damping、contact、action。
+- 当前 ENTIA **没有 class 字段**（static 里只有 shape one-hot），语料无图像/相机；要给 class 需要扩 schema（新字段/学习 embedding）并重训。
+- 现实前端：检测 → 分割/跟踪 → 深度或多视图/3DGS → 3D 位姿/尺寸/速度 → class 先验 + 交互物理辨识 → 几何接触 → 拼回 36-D 输入。
+- 只读扰动探针（初始帧，非 YOLO 实验）：1 cm pos 误差使 h60 10.64→10.97、h6 0.345→1.39；0.1 m/s 速度误差使 h60→12.14；
+  mass×2 在 scatter 上 11.38→13.68、stack 3.24→4.15。**视觉状态误差会直接吃掉 h60 余量**；
+  class 先验可缩小搜索范围，不能当“解决物理属性”。
+- 最小验证：MuJoCo 渲染→小 YOLO→mask+depth 拟合 3D→跟踪速度→替换初态跑 ENTIA 消融；
+  Go：pos RMS≲1cm、vel RMS≲0.05m/s、△h60≤1cm 且≤10%。
+
+### 8.2 更多不同的 MuJoCo 数据（详见 `runs/DATA_SOURCES_2026-12-20.md`）
+
+- 核实 D4RL/Minari、Meta-World、robomimic、MimicGen、LIBERO、RoboCasa、V-D4RL、RL Unplugged、LocoMuJoCo 等：
+  都是关节机器人/控制数据，缺 per-body pos/quat/vel、材料 static、实体 action 和 contact，**不能直接转主训练**。
+- 唯一外部自由刚体候选 `Silicon23/mujoco-kinematics-probing`（CC-BY-4.0，354MB，10k×1 球，16fps，无 action）只适合重力/弹跳辅助评测。
+- 本地 factory 缺口实测：99.86% 重力是 -9.81z；**damping 全 0（build_xml 没写）**；action 仅 ~0.12% 帧非零且**全 +x**；
+  静态支撑族仅 9.5%；box 62%。→ 先做 **P1 域随机化 pilot**：12,000 accepted（申请 15,000，seed 200,000,000 起；~33min，~3.9GB），
+  重力方向/大小/零重力、材料、3D/多体 action、支撑参数、数量；过 Go 再扩 50,000。新数据放 `data/shards_v12`，**不覆盖 v11、不改维度**。
+- 同步修 provenance：manifest 顶层 backend 写死 `blender`、physics 旧值；新 manifest 应写 `mujoco`/substeps=8/...

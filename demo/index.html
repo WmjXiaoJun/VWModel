@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENTIA · 实体向量世界模型 · 现状与演示</title>
+<style>
+:root{
+  --bg:#070b13; --panel:#0d1422; --panel2:#111b2c; --line:#223148;
+  --txt:#e8eef8; --muted:#8ea2bd; --dim:#62738d;
+  --cyan:#5fe1d0; --lime:#b6ef6a; --amber:#ffbd6b; --red:#ff7b7b; --violet:#b79cff;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.55;
+  background-image:radial-gradient(1000px 600px at 12% -10%,rgba(95,225,208,.12),transparent 60%),radial-gradient(900px 500px at 95% 8%,rgba(183,156,255,.10),transparent 60%);}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:14px 5vw;
+  background:rgba(7,11,19,.82);backdrop-filter:blur(12px);border-bottom:1px solid rgba(34,49,72,.7)}
+.brand{font-weight:800;letter-spacing:.04em;font-size:21px}
+.brand span{color:var(--cyan)}
+nav a{color:var(--muted);font-size:13px;margin-left:22px;letter-spacing:.03em}
+nav a:hover{color:var(--txt);text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:0 24px 80px}
+.hero{padding:76px 0 44px}
+.eyebrow{font:600 12px/1.4 Consolas,monospace;color:var(--cyan);letter-spacing:.16em}
+h1{font-size:clamp(38px,6vw,72px);line-height:1.06;letter-spacing:-.035em;margin:16px 0 22px;font-weight:800}
+h1 em{font-style:normal;color:var(--lime)}
+.hero p.lead{font-size:18px;max-width:790px;color:var(--muted);margin:0 0 30px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.chip{border:1px solid var(--line);background:rgba(17,27,44,.7);padding:6px 11px;border-radius:999px;font:600 12px/1.3 Consolas,monospace;color:var(--muted)}
+.chip.good{border-color:rgba(182,239,106,.35);color:var(--lime)}
+.chip.hot{border-color:rgba(95,225,208,.4);color:var(--cyan)}
+.statgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.stat{border:1px solid var(--line);background:linear-gradient(180deg,rgba(17,27,44,.9),rgba(13,20,34,.85));border-radius:14px;padding:16px 14px;min-height:108px}
+.stat b{display:block;font:700 26px/1.1 Consolas,monospace;letter-spacing:-.04em;color:var(--txt)}
+.stat small{display:block;color:var(--muted);font-size:11.5px;margin-top:8px;line-height:1.35}
+.stat b .u{font-size:13px;font-weight:500;color:var(--muted);margin-left:2px;letter-spacing:0}
+.stat.good b{color:var(--lime)} .stat.hot b{color:var(--cyan)}
+section{padding:44px 0;border-top:1px solid rgba(34,49,72,.65)}
+.kicker{font:600 11px/1.3 Consolas,monospace;color:var(--cyan);letter-spacing:.16em;margin-bottom:8px}
+h2{font-size:clamp(25px,3.2vw,38px);line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}
+.sub{color:var(--muted);font-size:14px;max-width:860px;margin:0 0 22px}
+.note{font-size:12px;color:var(--dim);margin-top:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:20px}
+.panel h3{margin:0 0 10px;font-size:16px}
+.panel ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}
+.panel li{margin:6px 0}
+.panel.good{border-color:rgba(182,239,106,.25)} .panel.warn{border-color:rgba(255,189,107,.28)}
+.panel.good h3{color:var(--lime)} .panel.warn h3{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--dim);font-weight:600;text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+td{padding:11px 10px;border-bottom:1px solid rgba(34,49,72,.55);vertical-align:top}
+td.num,th.num{text-align:right;font-family:Consolas,monospace}
+tr.best td{background:rgba(95,225,208,.055)}
+tr.router td{background:rgba(182,239,106,.05)}
+tr.dim td{color:var(--dim)}
+.badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10.5px;font-weight:700;letter-spacing:.03em;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
+.badge.best{border-color:rgba(95,225,208,.5);color:var(--cyan)}
+.badge.ok{border-color:rgba(182,239,106,.4);color:var(--lime)}
+.badge.no{border-color:rgba(255,123,123,.4);color:var(--red)}
+.badge.mid{border-color:rgba(183,156,255,.45);color:var(--violet)}
+.router{display:grid;grid-template-columns:230px 1fr;gap:18px;margin-top:8px}
+.classlist{display:flex;flex-direction:column;gap:7px}
+.classbtn{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);color:var(--txt);padding:9px 11px;border-radius:9px;cursor:pointer;font-size:13px;text-align:left}
+.classbtn:hover{border-color:rgba(95,225,208,.45)}
+.classbtn.on{border-color:var(--cyan);background:rgba(95,225,208,.1)}
+.classbtn small{font:12px Consolas,monospace;color:var(--muted)}
+.routecard{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:20px 22px}
+.routehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.routename{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.routeval{font:700 31px/1 Consolas,monospace;color:var(--lime)}
+.routeval small{font:500 12px/1.4 Consolas,monospace;color:var(--muted);letter-spacing:0}
+.bars{margin:18px 0 10px}
+.barline{display:grid;grid-template-columns:98px 1fr 70px;align-items:center;gap:10px;margin:9px 0;font-size:12px;color:var(--muted)}
+.bar{height:8px;border-radius:6px;background:#162337;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:#6b7b93}
+.bar.base i{background:var(--amber)} .bar.spec i{background:var(--cyan)} .bar.lora i{background:var(--violet)} .bar.route i{background:var(--lime)}
+.barline b{text-align:right;font:600 12px Consolas,monospace;color:var(--txt)}
+.routecall{font-size:13px;color:var(--muted);margin-top:12px}
+.routecall strong{color:var(--lime)} .routecall em{font-style:normal;color:var(--amber)}
+.demotabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.demotab{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:12.5px}
+.demotab.on{border-color:var(--cyan);color:var(--txt);background:rgba(95,225,208,.08)}
+.demowrap{display:grid;grid-template-columns:1.40fr .75fr;gap:16px}
+.canvasbox{border:1px solid var(--line);background:#070c15;border-radius:14px;overflow:hidden;position:relative}
+canvas{width:100%;height:360px;display:block}
+.canvasmeta{display:flex;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line);font:11.5px Consolas,monospace;color:var(--muted);flex-wrap:wrap;gap:6px}
+.controls{display:flex;align-items:center;gap:10px;margin-top:11px;flex-wrap:wrap}
+button.btn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12.5px}
+button.btn:hover{border-color:var(--cyan)}
+input[type=range]{flex:1;min-width:180px;accent-color:var(--cyan)}
+.demo-side{display:flex;flex-direction:column;gap:12px}
+.h60box{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px}
+.h60box .big{font:700 34px/1 Consolas,monospace;color:var(--lime);margin:5px 0 2px}
+.h60box small{color:var(--muted);font-size:12px}
+.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.toggles{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
+.toggles label{cursor:pointer;user-select:none}
+.bigtext{font-size:14px;color:var(--muted)}
+.datagrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
+.datacard{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:17px}
+.datacard .n{font:700 31px/1 Consolas,monospace;color:var(--txt)}
+.datacard .n small{font-size:12px;color:var(--muted);font-weight:400}
+.datacard p{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.timelinelist{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:13px}
+.timelinelist li{margin:7px 0}
+.timelinelist b{color:var(--txt)}
+footer{border-top:1px solid var(--line);padding:26px 24px 40px;color:var(--dim);font-size:12px;text-align:center}
+@media(max-width:900px){.statgrid{grid-template-columns:repeat(3,1fr)} .router{grid-template-columns:1fr} .demowrap{grid-template-columns:1fr} .datagrid{grid-template-columns:1fr} .two{grid-template-columns:1fr} nav{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">ENTIA<span>.</span></div>
+  <nav>
+    <a href="#overview">现状</a><a href="#zoo">Model Zoo</a><a href="#router">class 路由</a><a href="#replay">回放</a><a href="#data">数据</a><a href="#limits">边界</a>
+  </nav>
+</header>
+<main>
+
+<section id="overview" class="hero">
+  <div class="eyebrow">ENTITY-NATIVE WORLD MODEL · STATUS 2026-12-20</div>
+  <h1>把场景拆成一堆物件，<br>逐件推演<em>下一秒</em>。</h1>
+  <p class="lead">ENTIA 以「实体」为单位，预测显式物理状态：位置、朝向、线/角速度与接触。输入是 MuJoCo 状态，不是像素——它不走 JEPA 的潜空间预测路线。</p>
+  <div class="chips">
+    <span class="chip hot">当前最佳 · ENTIA-3s2</span><span class="chip">stride = 2 · 30 calls = 1 s</span><span class="chip">schema 1.1 · 36-D / entity</span><span class="chip">1.69 M params</span><span class="chip good">14/14 hard contracts PASS</span>
+  </div>
+  <div class="statgrid">
+    <div class="stat hot"><b>9.881<span class="u"> cm</span></b><small>冻结 72 集 h60 · horizon60 全窗口</small></div>
+    <div class="stat hot"><b>22.968<span class="u"> cm</span></b><small>冻结 72 集 h120 · even-frame</small></div>
+    <div class="stat good"><b>−8.46<span class="u">%</span></b><small>h60 vs ENTIA-3 (v11)<br>CI [−10.31, −6.63]%</small></div>
+    <div class="stat"><b>102<span class="u"> 集</span></b><small>独立审计集 · h60 13.453 / h120 30.304</small></div>
+    <div class="stat"><b>94,534<span class="u"> 集</span></b><small>v11 主训练语料 · 17 family · 4 shapes</small></div>
+    <div class="stat"><b>11,061<span class="u"> 集</span></b><small>v12 9,804 + class 1,257 新数据（未提升通用）</small></div>
+  </div>
+  <p class="note">读法：9.88 cm 是冻结集（偏容易）；独立审计更差、v12 / class heldout 更差。这是“可验证的状态预测模型”，不是通用物理引擎。</p>
+</section>
+
+<section id="zoo">
+  <div class="kicker">01 / MODEL ZOO</div>
+  <h2>模型地图：一个通用最佳 + 一个可路由的 class 分支</h2>
+  <p class="sub">所有 heldout 都是按 <code>crc32(family:seed)%100 ≥ 90</code> 切的真正未见数据（v12 168 集、class 111 集）。</p>
+  <div class="panel" style="padding:6px 6px 0">
+  <table>
+    <thead><tr><th>模型</th><th>角色</th><th class="num">冻结 h60</th><th class="num">v12 heldout</th><th class="num">class heldout</th><th>结论</th></tr></thead>
+    <tbody>
+      <tr class="best"><td><b>ENTIA-3s2</b> <span class="badge best">通用最佳</span></td><td>best_v12 · stride2</td><td class="num"><b>9.881</b></td><td class="num"><b>16.643</b></td><td class="num">10.711</td><td>日常/通用调用</td></tr>
+      <tr class="router"><td><b>RoutedWorldModel</b> <span class="badge ok">推荐展示</span></td><td>ball→base，其余 class→specialist</td><td class="num">9.881</td><td class="num">16.643</td><td class="num"><b>8.485</b></td><td>class heldout −20.8%</td></tr>
+      <tr><td><b>class-specialist</b> <span class="badge mid">class 专用</span></td><td>全量微调 stageB</td><td class="num">14.807</td><td class="num">19.721</td><td class="num">8.546</td><td>只适合 class 场景</td></tr>
+      <tr><td><b>class-LoRA</b> <span class="badge mid">可开关</span></td><td>base 冻结 · rank16 adapter</td><td class="num">14.625*</td><td class="num">19.816*</td><td class="num">9.102</td><td>adapter off = best_v12</td></tr>
+      <tr class="dim"><td>MIX1 stageB</td><td>v11+3×v12+4×class</td><td class="num">10.119</td><td class="num">17.004</td><td class="num">10.214</td><td>NO-GO</td></tr>
+      <tr class="dim"><td>v12 LoRA</td><td>只训 v12 轴</td><td class="num">10.633</td><td class="num">17.569</td><td class="num">10.798</td><td>NO-GO</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">* class-LoRA 表里填的是 adapter 打开的 merged 结果；adapter 关闭时就是 best_v12。所有数字来自 outputs/runs 下 JSON，不用手调。</p>
+  <div class="two" style="margin-top:16px">
+    <div class="panel good"><h3>现在能拿出来的效果</h3><ul>
+      <li>通用：<b>ENTIA-3s2 9.88 cm</b>（h60，冻结 72）。</li>
+      <li>class：路由后 <b>8.485 cm</b>（heldout class，−20.8%）；玻璃杯 small 9.63→4.23（LoRA）或更低于 specialist。</li>
+      <li>可解释的局限：<b>篮球 16.94 / 足球 21.05</b> 没改善，路由回 base。</li>
+    </ul></div>
+    <div class="panel warn"><h3>还没解决</h3><ul>
+      <li>v12 新轴（重力 / 极摩擦 / 3D action）没有进通用模型：heldout 16.64 → 17.0–17.6。</li>
+      <li>没有像素 / 3DGS 输入；YOLO 目前只做辅助感知演示，不训练 ENTIA。</li>
+      <li>不要把 9.88 cm 当作“通用正确率”；审计集 13.45 cm，OOD 更差。</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="router">
+  <div class="kicker">02 / CLASS ROUTER</div>
+  <h2>选一个物体，看它走哪条路</h2>
+  <p class="sub">按 class 标签：basketball / soccer_ball → best_v12；其余 6 类 → class-specialist；未知 → best_v12。class_name 只用于选 checkpoint，不进张量。</p>
+  <div class="router">
+    <div class="classlist" id="classList"></div>
+    <div class="routecard">
+      <div class="routehead"><div><div class="kicker">ROUTED RESULT</div><div class="routename" id="routeName">—</div></div><div class="routeval" id="routeVal">—<small> cm h60</small></div></div>
+      <div class="bars" id="bars"></div>
+      <div class="routecall" id="routeCall"></div>
+    </div>
+  </div>
+  <p class="note">数字是 class 111 集 heldout 的逐类 h60（cm）；不是 8 类单独采集的正式 benchmark。class-specialist 若被用于通用场景会退化，所以必须路由。</p>
+</section>
+
+<section id="replay">
+  <div class="kicker">03 / HELD-OUT ROLLOUT REPLAY</div>
+  <h2>真实 heldout 回放：base vs specialist</h2>
+  <p class="sub">选一条场景，按时间播放；实线是预测轨迹，虚线是 MuJoCo GT。2D 投影只画 dynamic 实体中心（单位 m）。</p>
+  <div class="demotabs" id="demoTabs"></div>
+  <div class="demowrap">
+    <div>
+      <div class="canvasbox">
+        <canvas id="stage"></canvas>
+        <div class="canvasmeta"><span id="metaLeft">—</span><span id="metaRight">—</span></div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="playBtn">▶ 播放</button>
+        <input id="slider" type="range" min="0" max="30" value="0" step="1">
+        <span id="timeLabel" style="font:12px Consolas,monospace;color:var(--muted)">0.00 s</span>
+      </div>
+      <div class="toggles" id="toggles"></div>
+      <div class="legend"><span><i class="dot" style="background:#8292a8"></i>GT (MuJoCo)</span><span><i class="dot" style="background:#ffb35c"></i>base · best_v12</span><span><i class="dot" style="background:#5fe1d0"></i>class-specialist</span><span><i class="dot" style="background:#b79cff"></i>class-LoRA</span></div>
+    </div>
+    <div class="demo-side">
+      <div class="h60box">
+        <small>THIS SCENE · h60 error</small>
+        <div class="big" id="demoRouter">—</div>
+        <small id="demoRouterNote">router</small>
+        <div class="legend" style="margin-top:12px"><span>base <b id="hBase">—</b></span><span>specialist <b id="hSpec">—</b></span><span>LoRA <b id="hLora">—</b></span></div>
+      </div>
+      <div class="h60box">
+        <small>SCENE</small>
+        <div id="sceneInfo" style="font-size:13px;color:var(--muted);line-height:1.7"></div>
+      </div>
+      <div class="h60box"><small>为什么是这条路由</small><div id="whyBox" style="font-size:12.5px;color:var(--muted);margin-top:5px">—</div></div>
+    </div>
+  </div>
+  <p class="note">回放是 precomputed heldout rollout（1 window, h60, stride2）。base = runs/loop/best_v12；specialist = runs/class_stageB；LoRA = runs/class_lora_s1/ckpt_merged.pt。</p>
+</section>
+
+<section id="data">
+  <div class="kicker">04 / DATA</div>
+  <h2>数据：把「不同」拆成可验证的轴</h2>
+  <div class="datagrid">
+    <div class="datacard"><div class="n">94,534 <small>集 · v11</small></div><p>17 family · 4 shapes · 94k 训练主线；4 种形状 one-hot、15-D static。</p></div>
+    <div class="datacard"><div class="n">9,804 <small>集 · v12</small></div><p>14 个单变量轴：重力 22.9% 非 -9.81z、action 非零帧 0.12%→0.56%、低/高摩擦、3D/多体 action、stress。</p></div>
+    <div class="datacard"><div class="n">1,257 <small>集 · class</small></div><p>8 class × 9 surfaces × drop/slide；class/material 在 sidecar，schema 仍 1.1。</p></div>
+  </div>
+  <ul class="timelinelist">
+    <li><b>P5 + MIX1 均 NO-GO</b>：dynamic-only loss、clip_floor、acted4、fold 输入白化、v11+3×v12+4×class 的 stageA→stageB，全都没超过 9.88。</li>
+    <li><b>true heldout 纠正</b>：之前的“OOD slices”约 90% 是 mix 训练的 train；改用 crc32≥90 后，v12 HELD 16.64、class HELD 10.71，class 路线依然有真效果。</li>
+    <li><b>class 路线</b>：specialist heldout 8.546；LoRA 9.102；路由 8.485。LoRA 只训 193k 参数（0.79MB adapter），base 1.69M 冻结。</li>
+    <li><b>YOLO / 3DGS / AI 视频</b>：辅助演示与感知研究，不进入 ENTIA loss；目前没有像素输入。</li>
+  </ul>
+</section>
+
+<section id="limits">
+  <div class="kicker">05 / WHAT TO CLAIM</div>
+  <h2>边界与下一站</h2>
+  <div class="two">
+    <div class="panel good"><h3>可以说的</h3><ul>
+      <li>“在冻结 72 个 MuJoCo 场景上，h60 9.88 cm，比上一版改善 8.5%。”</li>
+      <li>“class 路由在 111 个 heldout class 场景上，h60 10.71→8.49。”数字来自真正未见 split。</li>
+      <li>“ENTIA 预测显式物理状态，不是 JEPA；无像素输入；有明确的验证边界。”</li>
+    </ul></div>
+    <div class="panel warn"><h3>不能说的</h3><ul>
+      <li>“通用物理引擎 / 全场景都正确”。</li>
+      <li>“v12 的新数据提升了通用模型”——没有；v12 heldout 还是 16.64。</li>
+      <li>“YOLO / 3DGS 已经接通”。没有：只是前端研究方向。</li>
+    </ul></div>
+  </div>
+  <p class="note" style="margin-top:18px">下一站：① 把 class 路由用 class 标签接入演示与 API；② v12 轴按 gravity / friction 分开做，不再混目标；③ 继续做可解释的 OOD 曲线。</p>
+</section>
+</main>
+<footer>ENTIA · entity vector world model · status 2026-12-20 · data: runs/bench_heldout_*.json &amp; runs/loop/best_v12/score.json · demo data: demo/demo_data.js</footer>
+
+<script src="./demo_data.js"></script>
+<script>
+const $ = (s)=>document.querySelector(s);
+const CLASSES = [
+  {id:'basketball', zh:'篮球', base:16.935, spec:17.241, lora:18.693},
+  {id:'soccer_ball', zh:'足球', base:21.051, spec:21.190, lora:22.028},
+  {id:'glass_cup_small', zh:'玻璃杯 small', base:9.634, spec:3.773, lora:4.228},
+  {id:'glass_cup_medium', zh:'玻璃杯 medium', base:7.923, spec:5.251, lora:5.553},
+  {id:'glass_cup_large', zh:'玻璃杯 large', base:7.535, spec:4.738, lora:4.969},
+  {id:'plastic_cup', zh:'塑料杯', base:6.089, spec:5.522, lora:5.399},
+  {id:'book', zh:'书', base:9.004, spec:5.020, lora:5.767},
+  {id:'brick', zh:'砖', base:6.961, spec:4.643, lora:5.245},
+];
+const MAXB=24;
+let classId='basketball';
+let demoIdx=0, frame=30, playing=false, lastTick=0;
+let show={base:true, specialist:true, lora:false};
+
+function isBall(id){return id==='basketball'||id==='soccer_ball';}
+function routeVal(c){return isBall(c.id)?c.base:c.spec;}
+function routeName(c){return isBall(c.id)?'base · best_v12':'specialist · class_stageB';}
+
+function buildClassList(){
+  const wrap=$('#classList'); wrap.innerHTML='';
+  CLASSES.forEach(c=>{
+    const b=document.createElement('button'); b.className='classbtn'+(c.id===classId?' on':'');
+    b.innerHTML='<span>'+c.zh+'</span><small>'+routeVal(c).toFixed(2)+'</small>';
+    b.onclick=()=>{classId=c.id; renderClass(); buildClassList();};
+    wrap.appendChild(b);
+  });
+}
+function bar(label, cls, val){
+  const w=Math.max(1.5, Math.min(100, val/MAXB*100));
+  return '<div class="barline"><span>'+label+'</span><div class="bar '+cls+'"><i style="width:'+w+'%"></i></div><b>'+val.toFixed(2)+'</b></div>';
+}
+function renderClass(){
+  const c=CLASSES.find(x=>x.id===classId);
+  $('#routeName').textContent=c.zh+' · '+c.id;
+  $('#routeVal').innerHTML=routeVal(c).toFixed(2)+'<small> cm h60</small>';
+  $('#bars').innerHTML=bar('base · best_v12','base',c.base)+bar('class-specialist','spec',c.spec)+bar('class-LoRA','lora',c.lora)+bar('ROUTER','route',routeVal(c));
+  const gain=(c.base-routeVal(c))/c.base*100;
+  $('#routeCall').innerHTML = isBall(c.id)
+    ? 'ROUTER → <strong>best_v12</strong>：class-specialist 在这个类更差（'+c.spec.toFixed(2)+' vs '+c.base.toFixed(2)+'），所以篮球/足球不启用 specialist。'
+    : 'ROUTER → <strong>class-specialist</strong>：相对 base '+c.base.toFixed(2)+' → '+c.spec.toFixed(2)+'，<b>−'+gain.toFixed(1)+'%</b>。';
+}
+
+function buildDemoTabs(){
+  const wrap=$('#demoTabs'); wrap.innerHTML='';
+  ENTIA_DEMOS.forEach((d,i)=>{
+    const b=document.createElement('button'); b.className='demotab'+(i===demoIdx?' on':'');
+    b.textContent=d.title; b.onclick=()=>{demoIdx=i; frame=30; playing=false; buildDemoTabs(); renderDemo();};
+    wrap.appendChild(b);
+  });
+}
+function toggleHTML(){
+  const names=[['base','base · best_v12'],['specialist','specialist'],['lora','class-LoRA']];
+  $('#toggles').innerHTML=names.map(([k,l])=>'<label><input type="checkbox" data-m="'+k+'" '+(show[k]?'checked':'')+'> <span class="dot" style="background:'+(k==='base'?'#ffb35c':k==='specialist'?'#5fe1d0':'#b79cff')+'"></span>'+l+'</label>').join('');
+  document.querySelectorAll('#toggles input').forEach(inp=>inp.onchange=()=>{show[inp.dataset.m]=inp.checked; draw();});
+}
+function renderDemo(){
+  const d=ENTIA_DEMOS[demoIdx];
+  $('#metaLeft').textContent=(d.view==='top'?'俯视 x–y':'侧视 x–z')+' · '+d.mode+' · '+d.surface+' · seed '+d.seed;
+  $('#metaRight').textContent='N='+d.entities.length+' entities · 1 dynamic · 60 phys frames / 1 s';
+  const rv=isBall(d.class_name)?d.h60.base:d.h60.specialist;
+  $('#demoRouter').textContent=rv.toFixed(2)+' cm';
+  $('#demoRouterNote').textContent='ROUTER → '+(isBall(d.class_name)?'base · best_v12':'class-specialist');
+  $('#hBase').textContent=d.h60.base.toFixed(2);
+  $('#hSpec').textContent=d.h60.specialist.toFixed(2);
+  $('#hLora').textContent=d.h60.lora.toFixed(2);
+  $('#sceneInfo').innerHTML='<b>'+d.title+'</b><br>class: '+d.class_name+'<br>surface: '+d.surface+'<br>mode: '+d.mode+(d.drop_height? ' · drop '+d.drop_height.toFixed(3)+' m':'');
+  $('#whyBox').innerHTML=isBall(d.class_name)
+    ? '篮球/足球 routed → <b>best_v12</b>：class-specialist 在球类上平均没有改善。'
+    : '非球 class routed → <b>class-specialist</b>：该场景 base '+d.h60.base.toFixed(2)+' → '+d.h60.specialist.toFixed(2)+' cm。';
+  toggleHTML(); slider.value=frame; updateTime(); draw();
+}
+function updateTime(){
+  $('#timeLabel').textContent=(frame*2/60).toFixed(2)+' s';
+}
+function setupCanvas(){
+  const c=$('#stage'), r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr);
+  const ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,W:r.width,H:r.height};
+}
+function draw(){
+  const d=ENTIA_DEMOS[demoIdx];
+  const {ctx,W,H}=setupCanvas();
+  const pad={l:44,r:18,t:18,b:30};
+  const dyn=d.entities.map((e,i)=>e.type==='dynamic'?i:-1).filter(i=>i>=0);
+  const ax=d.view==='top'?0:0, ay=d.view==='top'?1:2;
+  let xs=[],ys=[];
+  dyn.forEach(i=>{
+    d.gt.forEach(p=>{xs.push(p[i][ax]);ys.push(p[i][ay]);});
+    Object.keys(show).forEach(m=>{if(show[m]) d.pred[m].forEach(p=>{xs.push(p[i][ax]);ys.push(p[i][ay]);});});
+  });
+  if(!xs.length){return;}
+  let xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const xr=Math.max(xmax-xmin,0.05), yr=Math.max(ymax-ymin,0.05);
+  xmin-=xr*.15; xmax+=xr*.15; ymin-=yr*.15; ymax+=yr*.15;
+  const sx=x=>pad.l+(x-xmin)/(xmax-xmin)*(W-pad.l-pad.r);
+  const sy=y=>H-pad.b-(y-ymin)/(ymax-ymin)*(H-pad.t-pad.b);
+  ctx.clearRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='rgba(34,49,72,.55)'; ctx.lineWidth=1;
+  for(let g=0;g<=4;g++){
+    let x=pad.l+(W-pad.l-pad.r)*g/4, y=pad.t+(H-pad.t-pad.b)*g/4;
+    ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,H-pad.b); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke();
+  }
+  ctx.fillStyle='#62738d'; ctx.font='11px Consolas,monospace';
+  ctx.fillText(d.view==='top'?'x (m)':'x (m)',W-75,H-8);
+  ctx.fillText(d.view==='top'?'y (m)':'z (m)',5,15);
+  // full paths
+  dyn.forEach(i=>{
+    // GT dashed
+    ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(180,195,215,.78)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); d.gt.forEach((p,k)=>{let X=sx(p[i][ax]),Y=sy(p[i][ay]);k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}); ctx.stroke(); ctx.setLineDash([]);
+    Object.keys(show).forEach(m=>{
+      if(!show[m]) return;
+      const col=m==='base'?'#ffb35c':m==='specialist'?'#5fe1d0':'#b79cff';
+      ctx.strokeStyle=col; ctx.lineWidth=2.1; ctx.globalAlpha=.82;
+      ctx.beginPath(); d.pred[m].forEach((p,k)=>{let X=sx(p[i][ax]),Y=sy(p[i][ay]);k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}); ctx.stroke(); ctx.globalAlpha=1;
+    });
+  });
+  // current dots (draw only dynamic; maybe all dyn)
+  dyn.forEach(i=>{
+    let X=sx(d.gt[frame][i][ax]),Y=sy(d.gt[frame][i][ay]);
+    ctx.fillStyle='#dce6f4'; ctx.beginPath(); ctx.arc(X,Y,4.2,0,7); ctx.fill();
+    ctx.strokeStyle='#070b13'; ctx.lineWidth=1.5; ctx.stroke();
+    Object.keys(show).forEach(m=>{
+      if(!show[m]) return;
+      const col=m==='base'?'#ffb35c':m==='specialist'?'#5fe1d0':'#b79cff';
+      let p=d.pred[m][frame][i]; let X2=sx(p[ax]),Y2=sy(p[ay]);
+      ctx.fillStyle=col; ctx.beginPath(); ctx.arc(X2,Y2,5,0,7); ctx.fill();
+      ctx.strokeStyle='#070b13'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.strokeStyle=col; ctx.globalAlpha=.3; ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X2,Y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+    });
+  });
+  // small label
+  ctx.fillStyle='#dce6f4'; ctx.font='12px Consolas,monospace';
+  ctx.fillText('t = '+(frame*2/60).toFixed(2)+' s',pad.l+8,pad.t+15);
+}
+function tick(ts){
+  if(playing){
+    if(ts-lastTick>70){lastTick=ts; frame++; if(frame>30){frame=30; playing=false; $('#playBtn').textContent='↻ 重播';} slider.value=frame; updateTime(); draw();}
+    requestAnimationFrame(tick);
+  }
+}
+$('#playBtn').onclick=()=>{
+  if(playing){playing=false; $('#playBtn').textContent='▶ 播放'; return;}
+  if(frame>=30) frame=0;
+  playing=true; $('#playBtn').textContent='❚❚ 暂停'; lastTick=0; requestAnimationFrame(tick);
+};
+$('#slider').oninput=e=>{frame=+e.target.value; playing=false; $('#playBtn').textContent='▶ 播放'; updateTime(); draw();};
+window.addEventListener('resize',()=>draw());
+buildClassList(); renderClass(); buildDemoTabs(); renderDemo();
+</script>
+</body>
+</html>

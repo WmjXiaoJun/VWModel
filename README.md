@@ -4,6 +4,10 @@
 
 代码包名仍是 vwmodel。
 
+**状态看板 / 前端演示**：打开 `demo/index.html`（内置 `demo/demo_data.js`，无需联网）。
+包含当前最佳成绩、Model Zoo、class 路由交互、4 个 heldout class 场景的 GT vs base/specialist 回放。
+也可以 `python -m http.server 8000 --directory demo` 后访问 `http://127.0.0.1:8000/`。
+
 **当前最佳：ENTIA-3s2**（`runs/loop/best_v12/ckpt_final.pt`，2026-12-19，stride=2）
 · 4 种形状（box / sphere / cylinder / capsule）· schema v1.1 · 9.4 万集语料
 · 15 个场景族（含家具 / 台阶 / 货架 / 悬空平台）· 1.69 M 参数

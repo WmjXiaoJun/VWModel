@@ -1,0 +1,37 @@
+{
+ "model_type": "entia_world_model",
+ "name": "ENTIA-3s2",
+ "next_frame_stride": 2,
+ "physics_dt_seconds": 0.016666666666666666,
+ "seconds_per_call": 0.03333333333333333,
+ "schema_version": "1.1",
+ "max_entities": 32,
+ "hidden": 128,
+ "layers": 4,
+ "heads": 8,
+ "inducing": 32,
+ "input": {
+  "static": 15,
+  "pos": 3,
+  "quat_wxyz": 4,
+  "linvel": 3,
+  "angvel_body": 3,
+  "action_force_torque": 6,
+  "glob": 7
+ },
+ "output": [
+  "pos",
+  "quat",
+  "linvel",
+  "angvel",
+  "contact_logit",
+  "dv",
+  "dw"
+ ],
+ "requires_code_snapshot": true,
+ "license": "TBD",
+ "checkpoints": {
+  "entia_3s2.pt": "9abc42ec6523021ed1f945133a222dc09efb33a93de439f11ba5fd9795b9683b",
+  "entia_3s2_classjoint.pt": "664f64a04a59c3f9cf06b48c7f48b6f7d4d73926e8eb883e08e245d131e3083f"
+ }
+}

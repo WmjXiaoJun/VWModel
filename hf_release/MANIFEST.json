@@ -1,0 +1,30 @@
+{
+ "entia_3s2.pt": {
+  "bytes": 6805322,
+  "sha256": "9abc42ec6523021ed1f945133a222dc09efb33a93de439f11ba5fd9795b9683b"
+ },
+ "entia_3s2_classjoint.pt": {
+  "bytes": 6806922,
+  "sha256": "664f64a04a59c3f9cf06b48c7f48b6f7d4d73926e8eb883e08e245d131e3083f"
+ },
+ "config.json": {
+  "bytes": 802,
+  "sha256": "42d4c42c5603a553c02d841623a69fc5f6b372c6ae0be32a5e70edf9273b540c"
+ },
+ "eval_results.json": {
+  "bytes": 2860,
+  "sha256": "cb3f663f0da4345c686f06f76d5816657a4619c59b147c8a1595044dc7eb5847"
+ },
+ "README.md": {
+  "bytes": 8233,
+  "sha256": "43c882184e055e975abf66de2b2cff432f4106dd00917e6a76a573bbb24386b1"
+ },
+ "requirements.txt": {
+  "bytes": 116,
+  "sha256": "24c503270727a10c430114240e7999fcd8d8be02218929c1336c9eb882dac78e"
+ },
+ "inference_example.py": {
+  "bytes": 879,
+  "sha256": "ff43655f309ad6d04767c2a488a1c4278ea2ab50862762595c2e40bdc457abce"
+ }
+}

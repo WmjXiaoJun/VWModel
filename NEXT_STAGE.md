@@ -293,3 +293,15 @@ v12 OOD 19.52（+7.0%）、class OOD 11.60（−9.3%）。
   逐类：glass_cup_small 9.63→3.77、glass_cup_large 7.54→4.74、book 9.00→5.02、brick 6.96→4.64 有效；
   **basketball 16.94→17.24、soccer 21.05→21.19 没改善**。
 - 可展示的效果 = class 专用模型；要同时保留通用能力需要 adapter / 分域 head / 路由，不能直接换通用 best。
+
+### 8.7 LoRA adapters on frozen best_v12（2026-12-20）
+
+- `vwmodel/models/lora.py` + `tools/train_lora.py`：25 个 MLP/readout Linear 套 rank16 零初始化 LoRA
+  （193,312 可训 / 1,885,223 总）；base 冻结。零初始化等价 ~5.7e-6，merge 等价 ~5.0e-6。
+- **class LoRA**（`runs/class_lora_s1`，300 步）：heldout class **10.711→9.102（−15.0%）**；
+  开启 adapter 时旧冻结 14.625 / v12 19.816 → 这是**可开关的专用 adapter**；adapter off 仍是
+  `best_v12`（9.881 / 16.643 / 10.711）。逐类：玻璃杯 small 9.63→4.23、book 9.00→5.77、brick 6.96→5.25；
+  **basketball 16.94→18.69、soccer 21.05→22.03 仍更差**。
+- **v12 LoRA**：v12 heldout 16.643→17.569（+5.6%）、旧冻结 9.881→10.633 → **无效，不做**。
+- 对比：class-specialist（全量微调）8.546 最好但旧冻结14.8；class LoRA 9.102 轻量/可开关/保留通用 best。
+  **通用 best 仍是 best_v12**；详见 `runs/LORA_2026-12-20.md`。

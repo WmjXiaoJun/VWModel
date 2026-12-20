@@ -53,6 +53,9 @@
 > **class-specialist 有效果但非通用最佳**：`runs/class_stageB/ckpt_final.pt` 在真 heldout class
 > h60 8.55 vs best_v12 10.71（−20.2%），但旧冻结 14.81 → 只做 class 专用/演示；
 > 完整 heldout 纠正见 [runs/HELDOUT_AUDIT_2026-12-20.md](runs/HELDOUT_AUDIT_2026-12-20.md)。
+> **可开关的 class LoRA**：`runs/class_lora_s1/`（base best_v12 冻结，rank16）heldout class
+> 10.71→9.10（−15.0%），adapter off 即原 best_v12；v12 LoRA 无效。见
+> [runs/LORA_2026-12-20.md](runs/LORA_2026-12-20.md)。
 
 ## 0. 直接用起来（模型 API）
 

@@ -313,3 +313,13 @@ v12 OOD 19.52（+7.0%）、class OOD 11.60（−9.3%）。
   远小于重置课程的 +2.4%），但仍无提升；mix1 固定 h30 10.046；v12-only 10.666 / v12 heldout 17.785；
   soup 最好 9.854（−0.27%，CI 含0）；3-model ensemble 9.849（−0.32%，未逐集CI）。
   → **均不升级 best**；详见 `runs/POSTTRAIN_2026-12-20.md`。
+
+### 8.6b 单模型联合训练（2026-12-20，有 tradeoff）
+
+- task arithmetic 插值只是 tradeoff（α=0.1：frozen9.999/class10.266；α=0.5：11.426/8.829；无 α 同时近 9.88/8.5）。
+- **单模型联合微调**：v11 + class×20（class占21%）从 best_v12，固定 h30/p.15、lr5e-6、150步：
+  `runs/joint_class_v11_s2/ckpt_final.pt` → frozen **9.989（+1.10%，CI[−0.37,+2.55]%）**、
+  h120 23.227（+1.13%）、v12 heldout16.734（+0.55%）、**class heldout 9.102（−15.0%）**。
+  class×50（`joint_class_v11_s1`）→ 10.094 / 9.050。
+- 结论：**可以训练到一个模型下**；s2 是单模型均衡候选（不是新通用最佳；通用仍 best_v12 9.881）。
+  详见 `runs/JOINT_SINGLEMODEL_2026-12-20.md`。

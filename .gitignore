@@ -51,3 +51,9 @@ runs/class_stageB/*
 runs/class_lora_s1/*
 !runs/class_lora_s1/ckpt_lora_final.pt
 !runs/class_lora_s1/ckpt_merged.pt
+!runs/joint_class_v11_s1/
+runs/joint_class_v11_s1/*
+!runs/joint_class_v11_s1/ckpt_final.pt
+!runs/joint_class_v11_s2/
+runs/joint_class_v11_s2/*
+!runs/joint_class_v11_s2/ckpt_final.pt

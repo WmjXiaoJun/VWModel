@@ -19,18 +19,25 @@ SOURCES = [
     ("data/shards_v12", 3),
     ("data/shards_class_v1", 4),
 ]
+PROFILES = {
+    "mix1": SOURCES,
+    "mixclass": [("data/shards_v11", 1), ("data/shards_class_v1", 50)],
+    "mixclass20": [("data/shards_v11", 1), ("data/shards_class_v1", 20)],
+}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/shards_mix1")
+    ap.add_argument("--profile", choices=("mix1", "mixclass", "mixclass20"), default="mix1")
     a = ap.parse_args()
+    sources = PROFILES[a.profile]
     out = a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out)
     if os.path.exists(out):
         raise SystemExit("refusing to overwrite " + out)
     os.makedirs(out)
     shards, eps = [], []
-    for rel, rep in SOURCES:
+    for rel, rep in sources:
         root = os.path.join(ROOT, rel)
         man = json.load(open(os.path.join(root, "manifest.json"), encoding="utf-8"))
         idx_map = {}
@@ -53,7 +60,7 @@ def main():
     mix = {"schema_version": "1.1", "epoch": 0, "n_episodes": len(eps),
            "n_max": 32, "shards": shards, "episodes": eps,
            "backend": "mujoco", "physics": m11.get("physics", {}),
-           "mix": {"sources": SOURCES, "normaliser": "v11 stats"}}
+           "mix": {"sources": sources, "normaliser": "v11 stats"}}
     with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as fh:
         json.dump(mix, fh, indent=1)
     shutil.copyfile(os.path.join(ROOT, "data/shards_v11/stats.json"),

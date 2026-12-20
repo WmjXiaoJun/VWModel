@@ -200,8 +200,9 @@ $env:PYTHONPATH = (Get-Location).Path
 **下一批（按优先级）**：
 1. **数据 P1 pilot 已生成（2026-12-20）**：`data/shards_v12`，11,450 请求→**9,804 accepted**（14 轴，seed 200M 起，
    与 v11 零交集；详见 `runs/P1_PILOT_2026-12-20.md`）。下一步把它与 v11 混合训练，先看新轴 OOD 切片
-   （`runs/bench_fast_v12_ood_slices.json` 当前 best_v12 基线 h60=18.24 cm；gravity_double 42.47、tilt15 35.76、
-   low_friction 27.19）是否下降、旧冻结/审计是否不退化。外部数据只做辅助：没有可直接转 ENTIA 多体轨迹的公开 MuJoCo 数据集。
+   （`runs/bench_fast_v12_ood_slices.json` 当前 best_v12 切片基线 h60=18.24 cm；gravity_double 42.47、tilt15 35.76、
+    low_friction 27.19）是否下降、旧冻结/审计是否不退化。外部数据只做辅助：没有可直接转 ENTIA 多体轨迹的公开 MuJoCo 数据集。
+   ↳ 这是未按 heldout 过滤的探针；真正 heldout (168 集) best_v12=16.643（见 `HELDOUT_AUDIT_2026-12-20.md`）。
    **MIX1 已试（NO-GO）**：v11+3×v12+4×class 从 stageA 重跑 stageB，冻结 h60 +2.41%、v12 OOD +6.6%、
    class OOD −5.0%；不替换 best。详见 `runs/MIX1_2026-12-20.md`。下一配方需改（stage1 混入、低 LR 课程、adapter/分域头），不能只硬塞采样权重。
 2. **非仿射表示/输入正则**：LayerNorm/非线性 action/asinh/新初始化，从 stageA 完整 stageB 对照；fold 白化已证明无效。
@@ -256,9 +257,10 @@ $env:PYTHONPATH = (Get-Location).Path
   **1,320 请求 → 1,257 accepted（95.2%）**，seed 300M 起，与 v11/v12 零交集，`data/shards_class_v1`。
 - 8 class × 9 surface（5 floor + 4 table）× `drop` / `slide` = 1257 集；class/material/mode/drop_height
   在 manifest sidecar，**schema 仍 1.1、36 维不变**。
-- `best_v12` 的 class OOD 探针（4/class，h60）总 **12.79**；soccer_ball 27.71、basketball 20.21 最难，
+- `best_v12` 的 class 切片探针（4/class，h60，未heldout过滤）总 **12.79**；soccer_ball 27.71、basketball 20.21 最难，
   玻璃杯/书/砖 6.95–10.97。详见 `runs/CLASS_PILOT_2026-12-20.md`、
   `runs/bench_fast_class_ood_slices.json`。
+  ↳ 真正 heldout (111 集) best_v12=10.711；class-specialist=8.546（−20.2%）。
 - 玻璃杯仍是不可碎刚性近似（低能量）；damping 仍 0；未加 class 输入字段。
 - **AI 视频**（用户生成后给看）：只做感知/定性，不做物理真值；可复制提示词见
   `runs/VIDEO_PROMPTS_2026-12-20.md`。
@@ -267,7 +269,7 @@ $env:PYTHONPATH = (Get-Location).Path
 
 - `data/shards_mix1`：v11×1 + v12×3 + class×4 = 128,974 集 / 208 hardlink shards；同 stageA/同 stageB 配置 400 步。
 - 冻结 horizon60 h60 **9.881→10.119（+2.41%）**、h120 early h60 10.636→11.129（+4.64%）、
-  v12 OOD 18.24→19.44（+6.6%）、class OOD 12.79→12.15（−5.0%，soccer/basketball 未变）。
+  v12 切片 18.24→19.44、class 切片 12.79→12.15（非heldout，含train；真heldout见 8.6）。
 - **不替换 best_v12**；说明简单上采样新数据在 400 步 stageB 预算下挤掉旧精度且没学会新轴。
   后续需：stage1 阶段混入 / 更低 LR 课程 / adapter 或分域 head / 逐轴 gate，而不是直接把新数据重复塞进 stageB。
 
@@ -277,3 +279,17 @@ $env:PYTHONPATH = (Get-Location).Path
 v12 OOD 19.52（+7.0%）、class OOD 11.60（−9.3%）。
 → 两阶段都混入仍不敌 best_v12；**class 数据有效，v12 hard axes 需单独干预**（按轴分组/adapter/更长课程）。
 详见 `runs/MIX1_STAGEA_2026-12-20.md`。
+
+### 8.6 真实 heldout 纠正与 class-specialist（2026-12-20 晚）
+
+- **口径纠正**：此前 v12/class “OOD slices” 未按 ShardDataset split 过滤，对 mix 模型约 90% 是 train。
+  统一改用 `crc32(family:seed)%100 >= 90` 的 heldout（v12 168 集、class 111 集）。
+  详见 `runs/HELDOUT_AUDIT_2026-12-20.md`。
+- 真 heldout：**best_v12** v12 16.643 / class 10.711；mix1 stageB 17.004 / 10.214；
+  mix1 stageA 17.278 / **9.451（class −11.8%）**；mix1 stageA→B 16.941 / 9.804。
+  → class 泛化改善真实但比非 heldout 小；v12 轴仍 +1.8~3.8% 变差；**best_v12 仍通用最佳**。
+- **class-specialist**：`runs/class_stageB/ckpt_final.pt`（从 mix1 stageA，只用 class 数据 stageB 250 步）。
+  heldout class h60 = **8.546（vs best_v12 −20.2%）**，但旧冻结 14.807、v12 heldout 19.721 → 仅 class 专用。
+  逐类：glass_cup_small 9.63→3.77、glass_cup_large 7.54→4.74、book 9.00→5.02、brick 6.96→4.64 有效；
+  **basketball 16.94→17.24、soccer 21.05→21.19 没改善**。
+- 可展示的效果 = class 专用模型；要同时保留通用能力需要 adapter / 分域 head / 路由，不能直接换通用 best。

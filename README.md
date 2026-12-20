@@ -50,6 +50,9 @@
 > **class pilot 已生成**：`data/shards_class_v1`，1,257 集（8 class × 9 surface × drop/slide；
 > class/material 在 meta sidecar）见 [runs/CLASS_PILOT_2026-12-20.md](runs/CLASS_PILOT_2026-12-20.md)；
 > 给 AI 视频生成用的提示词见 [runs/VIDEO_PROMPTS_2026-12-20.md](runs/VIDEO_PROMPTS_2026-12-20.md)。
+> **class-specialist 有效果但非通用最佳**：`runs/class_stageB/ckpt_final.pt` 在真 heldout class
+> h60 8.55 vs best_v12 10.71（−20.2%），但旧冻结 14.81 → 只做 class 专用/演示；
+> 完整 heldout 纠正见 [runs/HELDOUT_AUDIT_2026-12-20.md](runs/HELDOUT_AUDIT_2026-12-20.md)。
 
 ## 0. 直接用起来（模型 API）
 

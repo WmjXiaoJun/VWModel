@@ -37,6 +37,10 @@
 
 `runs/bench_fast_class_ood_slices.json`（每个 class 2 drop + 2 slide = 4 集，1 窗口，h60，stride2 matched）：
 
+> 注：这里 32 集切片未按 heldout bucket 过滤；`best_v12` 从未训练 class，所以仍属未见数据，
+> 但数值受切片选取影响。**统一 heldout 口径（crc32>=90，111 集）= 10.711**，见
+> `runs/HELDOUT_AUDIT_2026-12-20.md`；class-specialist 达到 8.546。
+
 - 总体 h60 = **12.79 cm**（旧冻结 9.88）；h6 .562、h24 3.098
 - 逐 class h60：soccer_ball **27.71**、basketball **20.21**、glass_cup_medium 10.97、glass_cup_large 10.10、
   plastic_cup 9.14、glass_cup_small 8.78、book 8.45、brick 6.95

@@ -1,5 +1,5 @@
 ---
-license: other
+license: apache-2.0
 library_name: pytorch
 tags:
   - world-model
@@ -11,7 +11,7 @@ tags:
 
 # ENTIA-3s2 · Entity-native structured world model (research preview)
 
-> **Status: release candidate — license and public code URL must be confirmed before upload.**
+> **Status: research preview · Apache-2.0 · code: https://github.com/WmjXiaoJun/VWModel**
 > This is a **research preview**, not a general-purpose physics engine. Read
 > [Scope and limitations](#scope-and-limitations) before using it.
 
@@ -147,8 +147,7 @@ training scenes.
 
 ## License and citation
 
-- **License: pending author decision.** Code and weights can be released under different terms.
-  See `UPLOAD_CHECKLIST.md`; do not upload publicly until LICENSE is selected.
+- **License: Apache-2.0** (code, model weights and bundled docs; see `LICENSE`).
 - Citation text is TBD. Internal reference: `VWModel`, commit `f4f69bb`, 2026-12-20.
 
 ## Evidence

@@ -200,3 +200,7 @@
 3. 冻结基准的 72 个场景记在 `runs/core_bench_frozen.json`，时间窗由 episode 键播种
 
 历史实验（含负结果）见 [RESULTS.md](RESULTS.md)。
+
+## License
+
+Apache-2.0。见 [LICENSE](LICENSE)（模型权重、代码与文档同许可）。

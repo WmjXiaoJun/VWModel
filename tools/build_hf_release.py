@@ -31,6 +31,8 @@ def main():
     shutil.copytree(ROOT / "vwmodel", OUT / "code/vwmodel",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copyfile(ROOT / "pyproject.toml", OUT / "code/pyproject.toml")
+    shutil.copyfile(ROOT / "LICENSE", OUT / "LICENSE")
+    shutil.copyfile(ROOT / "LICENSE", OUT / "code/LICENSE")
     # docs (also under runs/ because dashboard links to ../runs/…)
     docs = ["VERIFICATION_STRIDE2.md", "HELDOUT_AUDIT_2026-12-20.md",
             "JOINT_SINGLEMODEL_2026-12-20.md", "ROUTING_2026-12-20.md",
@@ -96,7 +98,7 @@ def main():
         "input": {"static": 15, "pos": 3, "quat_wxyz": 4, "linvel": 3, "angvel_body": 3,
                   "action_force_torque": 6, "glob": 7},
         "output": ["pos", "quat", "linvel", "angvel", "contact_logit", "dv", "dw"],
-        "requires_code_snapshot": True, "license": "TBD",
+        "requires_code_snapshot": True, "license": "Apache-2.0",
         "checkpoints": {"entia_3s2.pt": evalr["checkpoint"]["sha256"],
                         "entia_3s2_classjoint.pt": evalr["classjoint"]["checkpoint"]["sha256"]},
     }

@@ -29,7 +29,7 @@
   "dw"
  ],
  "requires_code_snapshot": true,
- "license": "TBD",
+ "license": "Apache-2.0",
  "checkpoints": {
   "entia_3s2.pt": "9abc42ec6523021ed1f945133a222dc09efb33a93de439f11ba5fd9795b9683b",
   "entia_3s2_classjoint.pt": "664f64a04a59c3f9cf06b48c7f48b6f7d4d73926e8eb883e08e245d131e3083f"

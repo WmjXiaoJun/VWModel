@@ -305,3 +305,7 @@ v12 OOD 19.52（+7.0%）、class OOD 11.60（−9.3%）。
 - **v12 LoRA**：v12 heldout 16.643→17.569（+5.6%）、旧冻结 9.881→10.633 → **无效，不做**。
 - 对比：class-specialist（全量微调）8.546 最好但旧冻结14.8；class LoRA 9.102 轻量/可开关/保留通用 best。
   **通用 best 仍是 best_v12**；详见 `runs/LORA_2026-12-20.md`。
+- **class 路由（2026-12-20）**：basketball/soccer 用 base，其余 6 类用 class 模型 →
+  LoRA 路由 **8.734**（−18.5%）、specialist 路由 **8.485**（−20.8%）；通用仍用 best_v12。
+  `vwmodel/api.py::RoutedWorldModel`；ball-only LoRA 失败（17.36/20.87 基本没动）；
+  详见 `runs/ROUTING_2026-12-20.md`。

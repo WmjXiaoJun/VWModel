@@ -56,6 +56,8 @@
 > **可开关的 class LoRA**：`runs/class_lora_s1/`（base best_v12 冻结，rank16）heldout class
 > 10.71→9.10（−15.0%），adapter off 即原 best_v12；v12 LoRA 无效。见
 > [runs/LORA_2026-12-20.md](runs/LORA_2026-12-20.md)。
+> **class 路由**：`vwmodel.api.RoutedWorldModel`（ball 用 base，其余 class 用 specialist）在
+> heldout class 10.71→8.49（−20.8%），通用仍用 best_v12；见 [runs/ROUTING_2026-12-20.md](runs/ROUTING_2026-12-20.md)。
 
 ## 0. 直接用起来（模型 API）
 

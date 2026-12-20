@@ -121,6 +121,53 @@ class WorldModel:
             out = self._m.rollout(batch, steps, teacher_prob=0.0)
         return {k: v.cpu().numpy() for k, v in out.items()}
 
+DEFAULT_CLASS_CLASSES = ("glass_cup_small", "glass_cup_medium", "glass_cup_large",
+                          "book", "brick", "plastic_cup")
+
+
+class RoutedWorldModel:
+    """Class-aware router: base model for general/ball scenes, specialist otherwise.
+
+    `general` is the best general model (best_v12); `class_model` is a
+    class-conditioned specialist (e.g. runs/class_stageB/ckpt_final.pt or a
+    class-LoRA merged checkpoint).  With the default ball_classes, basketball
+    and soccer are routed to the general model because the class pilot did not
+    improve those two classes (see runs/LORA_2026-12-20.md).
+
+        r = RoutedWorldModel.load(
+            "runs/loop/best_v12/ckpt_final.pt",
+            "runs/class_stageB/ckpt_final.pt")
+        out = r.rollout(scene, steps=30, class_name="glass_cup_small")
+
+    class_name is the semantic label (e.g. from YOLO, auxiliary demo only);
+    pass None/unknown for the general model.  The returned scene tensors are
+    unchanged (schema 1.1); only which checkpoint runs the rollout is chosen.
+    """
+
+    def __init__(self, general: "WorldModel", class_model: "WorldModel",
+                 ball_classes=("basketball", "soccer_ball"),
+                 class_classes=DEFAULT_CLASS_CLASSES):
+        self.general = general
+        self.class_model = class_model
+        self.ball_classes = frozenset(ball_classes)
+        self.class_classes = frozenset(class_classes)
+
+    @classmethod
+    def load(cls, general_ckpt: str, class_ckpt: str, device: str = "cuda",
+             ball_classes=("basketball", "soccer_ball"),
+             class_classes=DEFAULT_CLASS_CLASSES):
+        return cls(WorldModel.load(general_ckpt, device),
+                   WorldModel.load(class_ckpt, device), ball_classes,
+                   class_classes)
+
+    def new_scene(self, entities: list[dict]) -> dict:
+        return self.general.new_scene(entities)
+
+    def rollout(self, scene: dict, actions=None, steps: int = 15,
+                class_name: str | None = None) -> dict:
+        m = self.class_model if class_name in self.class_classes else self.general
+        return m.rollout(scene, actions=actions, steps=steps)
+
 
 def example() -> None:
     """Smoke test: build a scene, roll it for one second, print where things land.

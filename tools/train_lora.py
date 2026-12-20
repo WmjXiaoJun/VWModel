@@ -44,6 +44,8 @@ def main(argv=None):
     ap.add_argument("--acted-weight", type=float, default=20.0)
     ap.add_argument("--stride", type=int, default=2)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--classes", default="",
+                    help="comma-separated class_name filter for class pilot roots")
     ap.add_argument("--log-every", type=int, default=20)
     ap.add_argument("--save-every", type=int, default=50)
     ap.add_argument("--device", default="cuda")
@@ -53,6 +55,11 @@ def main(argv=None):
     rng = np.random.default_rng(a.seed + 1)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     tr = build_dataset(a.root, max(a.h_end, 16), "train", a.stride)
+    if a.classes:
+        keep = {x.strip() for x in a.classes.split(",") if x.strip()}
+        tr._ids = [i for i in tr._ids
+                   if tr._episodes[i].get("class_name") in keep]
+        print("class filter", sorted(keep), "train episodes", len(tr._ids), flush=True)
     model = load_model(a.base, a.device)
     for p in model.parameters():
         p.requires_grad_(False)

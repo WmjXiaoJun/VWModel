@@ -1,0 +1,281 @@
+{
+ "n_scenes": 32,
+ "n_windows": 1,
+ "windows": [
+  0
+ ],
+ "horizon": 60,
+ "model_stride": 2,
+ "metric_stride": 2,
+ "per_episode": {
+  "basketball:300000000": {
+   "family": "basketball",
+   "seed": 300000000,
+   "h6_cm": 0.697,
+   "h24_cm": 9.43,
+   "h60_cm": 10.389
+  },
+  "basketball:300000001": {
+   "family": "basketball",
+   "seed": 300000001,
+   "h6_cm": 0.176,
+   "h24_cm": 1.816,
+   "h60_cm": 16.012
+  },
+  "basketball:300000020": {
+   "family": "basketball",
+   "seed": 300000020,
+   "h6_cm": 0.074,
+   "h24_cm": 3.307,
+   "h60_cm": 22.442
+  },
+  "basketball:300000021": {
+   "family": "basketball",
+   "seed": 300000021,
+   "h6_cm": 0.293,
+   "h24_cm": 2.565,
+   "h60_cm": 32.007
+  },
+  "book:300000880": {
+   "family": "book",
+   "seed": 300000880,
+   "h6_cm": 0.947,
+   "h24_cm": 6.622,
+   "h60_cm": 10.907
+  },
+  "book:300000881": {
+   "family": "book",
+   "seed": 300000881,
+   "h6_cm": 1.08,
+   "h24_cm": 2.817,
+   "h60_cm": 6.072
+  },
+  "book:300000900": {
+   "family": "book",
+   "seed": 300000900,
+   "h6_cm": 0.032,
+   "h24_cm": 1.052,
+   "h60_cm": 9.577
+  },
+  "book:300000902": {
+   "family": "book",
+   "seed": 300000902,
+   "h6_cm": 0.045,
+   "h24_cm": 0.751,
+   "h60_cm": 7.246
+  },
+  "brick:300001200": {
+   "family": "brick",
+   "seed": 300001200,
+   "h6_cm": 1.852,
+   "h24_cm": 3.171,
+   "h60_cm": 4.878
+  },
+  "brick:300001201": {
+   "family": "brick",
+   "seed": 300001201,
+   "h6_cm": 1.916,
+   "h24_cm": 5.438,
+   "h60_cm": 7.677
+  },
+  "brick:300001221": {
+   "family": "brick",
+   "seed": 300001221,
+   "h6_cm": 0.542,
+   "h24_cm": 3.008,
+   "h60_cm": 9.437
+  },
+  "brick:300001222": {
+   "family": "brick",
+   "seed": 300001222,
+   "h6_cm": 0.654,
+   "h24_cm": 2.576,
+   "h60_cm": 5.815
+  },
+  "glass_cup_large:300000720": {
+   "family": "glass_cup_large",
+   "seed": 300000720,
+   "h6_cm": 1.055,
+   "h24_cm": 4.337,
+   "h60_cm": 6.956
+  },
+  "glass_cup_large:300000721": {
+   "family": "glass_cup_large",
+   "seed": 300000721,
+   "h6_cm": 0.867,
+   "h24_cm": 3.237,
+   "h60_cm": 9.35
+  },
+  "glass_cup_large:300000740": {
+   "family": "glass_cup_large",
+   "seed": 300000740,
+   "h6_cm": 0.145,
+   "h24_cm": 2.248,
+   "h60_cm": 15.633
+  },
+  "glass_cup_large:300000741": {
+   "family": "glass_cup_large",
+   "seed": 300000741,
+   "h6_cm": 0.321,
+   "h24_cm": 1.859,
+   "h60_cm": 8.48
+  },
+  "glass_cup_medium:300000560": {
+   "family": "glass_cup_medium",
+   "seed": 300000560,
+   "h6_cm": 0.81,
+   "h24_cm": 1.162,
+   "h60_cm": 2.908
+  },
+  "glass_cup_medium:300000561": {
+   "family": "glass_cup_medium",
+   "seed": 300000561,
+   "h6_cm": 0.827,
+   "h24_cm": 2.498,
+   "h60_cm": 12.297
+  },
+  "glass_cup_medium:300000580": {
+   "family": "glass_cup_medium",
+   "seed": 300000580,
+   "h6_cm": 0.267,
+   "h24_cm": 2.897,
+   "h60_cm": 9.08
+  },
+  "glass_cup_medium:300000581": {
+   "family": "glass_cup_medium",
+   "seed": 300000581,
+   "h6_cm": 0.245,
+   "h24_cm": 2.562,
+   "h60_cm": 19.58
+  },
+  "glass_cup_small:300000400": {
+   "family": "glass_cup_small",
+   "seed": 300000400,
+   "h6_cm": 0.838,
+   "h24_cm": 1.279,
+   "h60_cm": 2.982
+  },
+  "glass_cup_small:300000401": {
+   "family": "glass_cup_small",
+   "seed": 300000401,
+   "h6_cm": 0.968,
+   "h24_cm": 2.157,
+   "h60_cm": 3.095
+  },
+  "glass_cup_small:300000420": {
+   "family": "glass_cup_small",
+   "seed": 300000420,
+   "h6_cm": 0.321,
+   "h24_cm": 2.926,
+   "h60_cm": 16.519
+  },
+  "glass_cup_small:300000421": {
+   "family": "glass_cup_small",
+   "seed": 300000421,
+   "h6_cm": 0.061,
+   "h24_cm": 2.084,
+   "h60_cm": 12.535
+  },
+  "plastic_cup:300001040": {
+   "family": "plastic_cup",
+   "seed": 300001040,
+   "h6_cm": 1.051,
+   "h24_cm": 5.05,
+   "h60_cm": 7.704
+  },
+  "plastic_cup:300001041": {
+   "family": "plastic_cup",
+   "seed": 300001041,
+   "h6_cm": 0.835,
+   "h24_cm": 3.943,
+   "h60_cm": 12.099
+  },
+  "plastic_cup:300001060": {
+   "family": "plastic_cup",
+   "seed": 300001060,
+   "h6_cm": 0.295,
+   "h24_cm": 2.69,
+   "h60_cm": 11.241
+  },
+  "plastic_cup:300001061": {
+   "family": "plastic_cup",
+   "seed": 300001061,
+   "h6_cm": 0.093,
+   "h24_cm": 1.049,
+   "h60_cm": 5.527
+  },
+  "soccer_ball:300000200": {
+   "family": "soccer_ball",
+   "seed": 300000200,
+   "h6_cm": 0.175,
+   "h24_cm": 1.633,
+   "h60_cm": 14.559
+  },
+  "soccer_ball:300000201": {
+   "family": "soccer_ball",
+   "seed": 300000201,
+   "h6_cm": 0.128,
+   "h24_cm": 1.576,
+   "h60_cm": 14.369
+  },
+  "soccer_ball:300000220": {
+   "family": "soccer_ball",
+   "seed": 300000220,
+   "h6_cm": 0.325,
+   "h24_cm": 3.29,
+   "h60_cm": 36.959
+  },
+  "soccer_ball:300000221": {
+   "family": "soccer_ball",
+   "seed": 300000221,
+   "h6_cm": 0.063,
+   "h24_cm": 8.115,
+   "h60_cm": 44.945
+  }
+ },
+ "h6_cm": 0.562,
+ "h24_cm": 3.098,
+ "h60_cm": 12.79,
+ "by_family": {
+  "basketball": {
+   "h6_cm": 0.31,
+   "h24_cm": 4.28,
+   "h60_cm": 20.213
+  },
+  "book": {
+   "h6_cm": 0.526,
+   "h24_cm": 2.811,
+   "h60_cm": 8.45
+  },
+  "brick": {
+   "h6_cm": 1.241,
+   "h24_cm": 3.548,
+   "h60_cm": 6.952
+  },
+  "glass_cup_large": {
+   "h6_cm": 0.597,
+   "h24_cm": 2.92,
+   "h60_cm": 10.105
+  },
+  "glass_cup_medium": {
+   "h6_cm": 0.537,
+   "h24_cm": 2.28,
+   "h60_cm": 10.966
+  },
+  "glass_cup_small": {
+   "h6_cm": 0.547,
+   "h24_cm": 2.111,
+   "h60_cm": 8.783
+  },
+  "plastic_cup": {
+   "h6_cm": 0.569,
+   "h24_cm": 3.183,
+   "h60_cm": 9.143
+  },
+  "soccer_ball": {
+   "h6_cm": 0.173,
+   "h24_cm": 3.654,
+   "h60_cm": 27.708
+  }
+ }
+}

@@ -1,0 +1,675 @@
+{
+ "n_scenes": 84,
+ "n_windows": 1,
+ "windows": [
+  0
+ ],
+ "horizon": 60,
+ "model_stride": 2,
+ "metric_stride": 2,
+ "per_episode": {
+  "action_3d:200004850": {
+   "family": "action_3d",
+   "seed": 200004850,
+   "h6_cm": 0.055,
+   "h24_cm": 0.57,
+   "h60_cm": 1.84
+  },
+  "action_3d:200004855": {
+   "family": "action_3d",
+   "seed": 200004855,
+   "h6_cm": 0.055,
+   "h24_cm": 1.163,
+   "h60_cm": 3.229
+  },
+  "action_3d:200004883": {
+   "family": "action_3d",
+   "seed": 200004883,
+   "h6_cm": 0.054,
+   "h24_cm": 0.739,
+   "h60_cm": 2.554
+  },
+  "action_3d:200004899": {
+   "family": "action_3d",
+   "seed": 200004899,
+   "h6_cm": 0.048,
+   "h24_cm": 1.994,
+   "h60_cm": 5.501
+  },
+  "action_3d:200004907": {
+   "family": "action_3d",
+   "seed": 200004907,
+   "h6_cm": 0.042,
+   "h24_cm": 1.462,
+   "h60_cm": 5.105
+  },
+  "action_3d:200004918": {
+   "family": "action_3d",
+   "seed": 200004918,
+   "h6_cm": 0.056,
+   "h24_cm": 1.429,
+   "h60_cm": 4.145
+  },
+  "action_multi:200006155": {
+   "family": "action_multi",
+   "seed": 200006155,
+   "h6_cm": 0.061,
+   "h24_cm": 0.576,
+   "h60_cm": 4.464
+  },
+  "action_multi:200006184": {
+   "family": "action_multi",
+   "seed": 200006184,
+   "h6_cm": 0.052,
+   "h24_cm": 0.816,
+   "h60_cm": 3.297
+  },
+  "action_multi:200006186": {
+   "family": "action_multi",
+   "seed": 200006186,
+   "h6_cm": 0.049,
+   "h24_cm": 0.354,
+   "h60_cm": 2.069
+  },
+  "action_multi:200006191": {
+   "family": "action_multi",
+   "seed": 200006191,
+   "h6_cm": 0.052,
+   "h24_cm": 1.029,
+   "h60_cm": 5.801
+  },
+  "action_multi:200006200": {
+   "family": "action_multi",
+   "seed": 200006200,
+   "h6_cm": 0.052,
+   "h24_cm": 0.456,
+   "h60_cm": 1.413
+  },
+  "action_multi:200006208": {
+   "family": "action_multi",
+   "seed": 200006208,
+   "h6_cm": 0.039,
+   "h24_cm": 0.536,
+   "h60_cm": 3.409
+  },
+  "action_scale:200006974": {
+   "family": "action_scale",
+   "seed": 200006974,
+   "h6_cm": 0.059,
+   "h24_cm": 0.529,
+   "h60_cm": 1.863
+  },
+  "action_scale:200006976": {
+   "family": "action_scale",
+   "seed": 200006976,
+   "h6_cm": 0.05,
+   "h24_cm": 0.937,
+   "h60_cm": 3.965
+  },
+  "action_scale:200006991": {
+   "family": "action_scale",
+   "seed": 200006991,
+   "h6_cm": 0.051,
+   "h24_cm": 3.12,
+   "h60_cm": 6.683
+  },
+  "action_scale:200007000": {
+   "family": "action_scale",
+   "seed": 200007000,
+   "h6_cm": 0.047,
+   "h24_cm": 0.636,
+   "h60_cm": 2.085
+  },
+  "action_scale:200007004": {
+   "family": "action_scale",
+   "seed": 200007004,
+   "h6_cm": 0.06,
+   "h24_cm": 1.199,
+   "h60_cm": 3.639
+  },
+  "action_scale:200007012": {
+   "family": "action_scale",
+   "seed": 200007012,
+   "h6_cm": 0.076,
+   "h24_cm": 4.254,
+   "h60_cm": 13.916
+  },
+  "density_stress:200010250": {
+   "family": "density_stress",
+   "seed": 200010250,
+   "h6_cm": 0.253,
+   "h24_cm": 1.409,
+   "h60_cm": 8.221
+  },
+  "density_stress:200010251": {
+   "family": "density_stress",
+   "seed": 200010251,
+   "h6_cm": 0.458,
+   "h24_cm": 2.772,
+   "h60_cm": 9.936
+  },
+  "density_stress:200010252": {
+   "family": "density_stress",
+   "seed": 200010252,
+   "h6_cm": 0.32,
+   "h24_cm": 4.124,
+   "h60_cm": 20.525
+  },
+  "density_stress:200010253": {
+   "family": "density_stress",
+   "seed": 200010253,
+   "h6_cm": 0.917,
+   "h24_cm": 8.139,
+   "h60_cm": 20.361
+  },
+  "density_stress:200010254": {
+   "family": "density_stress",
+   "seed": 200010254,
+   "h6_cm": 0.282,
+   "h24_cm": 3.326,
+   "h60_cm": 11.635
+  },
+  "density_stress:200010255": {
+   "family": "density_stress",
+   "seed": 200010255,
+   "h6_cm": 1.125,
+   "h24_cm": 4.745,
+   "h60_cm": 14.571
+  },
+  "gravity_double:200001724": {
+   "family": "gravity_double",
+   "seed": 200001724,
+   "h6_cm": 3.21,
+   "h24_cm": 21.082,
+   "h60_cm": 52.422
+  },
+  "gravity_double:200001831": {
+   "family": "gravity_double",
+   "seed": 200001831,
+   "h6_cm": 2.61,
+   "h24_cm": 15.392,
+   "h60_cm": 47.824
+  },
+  "gravity_double:200001906": {
+   "family": "gravity_double",
+   "seed": 200001906,
+   "h6_cm": 2.904,
+   "h24_cm": 12.656,
+   "h60_cm": 47.323
+  },
+  "gravity_double:200001991": {
+   "family": "gravity_double",
+   "seed": 200001991,
+   "h6_cm": 2.418,
+   "h24_cm": 13.109,
+   "h60_cm": 51.153
+  },
+  "gravity_double:200001994": {
+   "family": "gravity_double",
+   "seed": 200001994,
+   "h6_cm": 2.549,
+   "h24_cm": 14.877,
+   "h60_cm": 39.225
+  },
+  "gravity_double:200002012": {
+   "family": "gravity_double",
+   "seed": 200002012,
+   "h6_cm": 3.973,
+   "h24_cm": 20.425,
+   "h60_cm": 42.515
+  },
+  "gravity_half:200001205": {
+   "family": "gravity_half",
+   "seed": 200001205,
+   "h6_cm": 0.419,
+   "h24_cm": 4.21,
+   "h60_cm": 14.826
+  },
+  "gravity_half:200001211": {
+   "family": "gravity_half",
+   "seed": 200001211,
+   "h6_cm": 0.287,
+   "h24_cm": 3.857,
+   "h60_cm": 16.589
+  },
+  "gravity_half:200001220": {
+   "family": "gravity_half",
+   "seed": 200001220,
+   "h6_cm": 0.217,
+   "h24_cm": 3.256,
+   "h60_cm": 6.593
+  },
+  "gravity_half:200001238": {
+   "family": "gravity_half",
+   "seed": 200001238,
+   "h6_cm": 0.64,
+   "h24_cm": 6.228,
+   "h60_cm": 25.848
+  },
+  "gravity_half:200001255": {
+   "family": "gravity_half",
+   "seed": 200001255,
+   "h6_cm": 0.571,
+   "h24_cm": 6.781,
+   "h60_cm": 21.221
+  },
+  "gravity_half:200001272": {
+   "family": "gravity_half",
+   "seed": 200001272,
+   "h6_cm": 0.216,
+   "h24_cm": 6.971,
+   "h60_cm": 17.559
+  },
+  "gravity_tilt15:200000014": {
+   "family": "gravity_tilt15",
+   "seed": 200000014,
+   "h6_cm": 0.999,
+   "h24_cm": 6.386,
+   "h60_cm": 23.178
+  },
+  "gravity_tilt15:200000036": {
+   "family": "gravity_tilt15",
+   "seed": 200000036,
+   "h6_cm": 1.043,
+   "h24_cm": 7.572,
+   "h60_cm": 32.423
+  },
+  "gravity_tilt15:200000064": {
+   "family": "gravity_tilt15",
+   "seed": 200000064,
+   "h6_cm": 1.605,
+   "h24_cm": 12.939,
+   "h60_cm": 48.064
+  },
+  "gravity_tilt15:200000084": {
+   "family": "gravity_tilt15",
+   "seed": 200000084,
+   "h6_cm": 1.107,
+   "h24_cm": 8.688,
+   "h60_cm": 37.008
+  },
+  "gravity_tilt15:200000093": {
+   "family": "gravity_tilt15",
+   "seed": 200000093,
+   "h6_cm": 2.711,
+   "h24_cm": 13.482,
+   "h60_cm": 37.252
+  },
+  "gravity_tilt15:200000108": {
+   "family": "gravity_tilt15",
+   "seed": 200000108,
+   "h6_cm": 2.241,
+   "h24_cm": 12.354,
+   "h60_cm": 48.185
+  },
+  "gravity_zero:200002118": {
+   "family": "gravity_zero",
+   "seed": 200002118,
+   "h6_cm": 0.143,
+   "h24_cm": 0.86,
+   "h60_cm": 2.433
+  },
+  "gravity_zero:200002119": {
+   "family": "gravity_zero",
+   "seed": 200002119,
+   "h6_cm": 0.162,
+   "h24_cm": 1.041,
+   "h60_cm": 3.75
+  },
+  "gravity_zero:200002130": {
+   "family": "gravity_zero",
+   "seed": 200002130,
+   "h6_cm": 0.144,
+   "h24_cm": 1.494,
+   "h60_cm": 6.137
+  },
+  "gravity_zero:200002161": {
+   "family": "gravity_zero",
+   "seed": 200002161,
+   "h6_cm": 0.141,
+   "h24_cm": 1.001,
+   "h60_cm": 2.944
+  },
+  "gravity_zero:200002192": {
+   "family": "gravity_zero",
+   "seed": 200002192,
+   "h6_cm": 0.101,
+   "h24_cm": 0.867,
+   "h60_cm": 3.597
+  },
+  "gravity_zero:200002208": {
+   "family": "gravity_zero",
+   "seed": 200002208,
+   "h6_cm": 0.143,
+   "h24_cm": 0.908,
+   "h60_cm": 3.447
+  },
+  "material_high_friction:200003012": {
+   "family": "material_high_friction",
+   "seed": 200003012,
+   "h6_cm": 1.611,
+   "h24_cm": 10.923,
+   "h60_cm": 32.3
+  },
+  "material_high_friction:200003024": {
+   "family": "material_high_friction",
+   "seed": 200003024,
+   "h6_cm": 1.066,
+   "h24_cm": 11.572,
+   "h60_cm": 31.475
+  },
+  "material_high_friction:200003046": {
+   "family": "material_high_friction",
+   "seed": 200003046,
+   "h6_cm": 0.86,
+   "h24_cm": 6.495,
+   "h60_cm": 20.97
+  },
+  "material_high_friction:200003056": {
+   "family": "material_high_friction",
+   "seed": 200003056,
+   "h6_cm": 1.106,
+   "h24_cm": 6.572,
+   "h60_cm": 16.524
+  },
+  "material_high_friction:200003090": {
+   "family": "material_high_friction",
+   "seed": 200003090,
+   "h6_cm": 0.836,
+   "h24_cm": 8.333,
+   "h60_cm": 24.578
+  },
+  "material_high_friction:200003103": {
+   "family": "material_high_friction",
+   "seed": 200003103,
+   "h6_cm": 1.08,
+   "h24_cm": 8.146,
+   "h60_cm": 27.953
+  },
+  "material_high_restitution:200003932": {
+   "family": "material_high_restitution",
+   "seed": 200003932,
+   "h6_cm": 1.046,
+   "h24_cm": 5.168,
+   "h60_cm": 18.893
+  },
+  "material_high_restitution:200003933": {
+   "family": "material_high_restitution",
+   "seed": 200003933,
+   "h6_cm": 0.842,
+   "h24_cm": 5.592,
+   "h60_cm": 28.558
+  },
+  "material_high_restitution:200003937": {
+   "family": "material_high_restitution",
+   "seed": 200003937,
+   "h6_cm": 0.88,
+   "h24_cm": 5.984,
+   "h60_cm": 25.52
+  },
+  "material_high_restitution:200003953": {
+   "family": "material_high_restitution",
+   "seed": 200003953,
+   "h6_cm": 0.839,
+   "h24_cm": 5.751,
+   "h60_cm": 16.826
+  },
+  "material_high_restitution:200003972": {
+   "family": "material_high_restitution",
+   "seed": 200003972,
+   "h6_cm": 1.031,
+   "h24_cm": 5.205,
+   "h60_cm": 22.199
+  },
+  "material_high_restitution:200004004": {
+   "family": "material_high_restitution",
+   "seed": 200004004,
+   "h6_cm": 1.007,
+   "h24_cm": 9.455,
+   "h60_cm": 36.296
+  },
+  "material_low_friction:200002563": {
+   "family": "material_low_friction",
+   "seed": 200002563,
+   "h6_cm": 5.277,
+   "h24_cm": 28.206,
+   "h60_cm": 59.067
+  },
+  "material_low_friction:200002569": {
+   "family": "material_low_friction",
+   "seed": 200002569,
+   "h6_cm": 1.374,
+   "h24_cm": 10.644,
+   "h60_cm": 24.406
+  },
+  "material_low_friction:200002570": {
+   "family": "material_low_friction",
+   "seed": 200002570,
+   "h6_cm": 2.431,
+   "h24_cm": 17.5,
+   "h60_cm": 41.284
+  },
+  "material_low_friction:200002573": {
+   "family": "material_low_friction",
+   "seed": 200002573,
+   "h6_cm": 0.838,
+   "h24_cm": 7.534,
+   "h60_cm": 27.725
+  },
+  "material_low_friction:200002618": {
+   "family": "material_low_friction",
+   "seed": 200002618,
+   "h6_cm": 1.181,
+   "h24_cm": 6.088,
+   "h60_cm": 11.237
+  },
+  "material_low_friction:200002678": {
+   "family": "material_low_friction",
+   "seed": 200002678,
+   "h6_cm": 0.85,
+   "h24_cm": 5.505,
+   "h60_cm": 16.716
+  },
+  "material_low_restitution:200003461": {
+   "family": "material_low_restitution",
+   "seed": 200003461,
+   "h6_cm": 1.079,
+   "h24_cm": 6.817,
+   "h60_cm": 16.642
+  },
+  "material_low_restitution:200003481": {
+   "family": "material_low_restitution",
+   "seed": 200003481,
+   "h6_cm": 0.897,
+   "h24_cm": 8.512,
+   "h60_cm": 23.941
+  },
+  "material_low_restitution:200003483": {
+   "family": "material_low_restitution",
+   "seed": 200003483,
+   "h6_cm": 1.09,
+   "h24_cm": 6.395,
+   "h60_cm": 27.944
+  },
+  "material_low_restitution:200003509": {
+   "family": "material_low_restitution",
+   "seed": 200003509,
+   "h6_cm": 1.146,
+   "h24_cm": 8.21,
+   "h60_cm": 17.85
+  },
+  "material_low_restitution:200003541": {
+   "family": "material_low_restitution",
+   "seed": 200003541,
+   "h6_cm": 4.494,
+   "h24_cm": 18.445,
+   "h60_cm": 42.406
+  },
+  "material_low_restitution:200003551": {
+   "family": "material_low_restitution",
+   "seed": 200003551,
+   "h6_cm": 0.998,
+   "h24_cm": 6.377,
+   "h60_cm": 17.399
+  },
+  "material_wide_mass:200004366": {
+   "family": "material_wide_mass",
+   "seed": 200004366,
+   "h6_cm": 1.028,
+   "h24_cm": 5.176,
+   "h60_cm": 12.304
+  },
+  "material_wide_mass:200004377": {
+   "family": "material_wide_mass",
+   "seed": 200004377,
+   "h6_cm": 0.987,
+   "h24_cm": 5.535,
+   "h60_cm": 11.246
+  },
+  "material_wide_mass:200004379": {
+   "family": "material_wide_mass",
+   "seed": 200004379,
+   "h6_cm": 0.999,
+   "h24_cm": 7.436,
+   "h60_cm": 17.603
+  },
+  "material_wide_mass:200004389": {
+   "family": "material_wide_mass",
+   "seed": 200004389,
+   "h6_cm": 1.464,
+   "h24_cm": 9.54,
+   "h60_cm": 25.0
+  },
+  "material_wide_mass:200004391": {
+   "family": "material_wide_mass",
+   "seed": 200004391,
+   "h6_cm": 0.927,
+   "h24_cm": 7.195,
+   "h60_cm": 17.836
+  },
+  "material_wide_mass:200004395": {
+   "family": "material_wide_mass",
+   "seed": 200004395,
+   "h6_cm": 0.947,
+   "h24_cm": 7.32,
+   "h60_cm": 13.976
+  },
+  "support_extra:200007752": {
+   "family": "support_extra",
+   "seed": 200007752,
+   "h6_cm": 1.544,
+   "h24_cm": 12.397,
+   "h60_cm": 22.477
+  },
+  "support_extra:200007758": {
+   "family": "support_extra",
+   "seed": 200007758,
+   "h6_cm": 0.796,
+   "h24_cm": 7.401,
+   "h60_cm": 15.894
+  },
+  "support_extra:200007763": {
+   "family": "support_extra",
+   "seed": 200007763,
+   "h6_cm": 2.66,
+   "h24_cm": 9.229,
+   "h60_cm": 10.517
+  },
+  "support_extra:200007764": {
+   "family": "support_extra",
+   "seed": 200007764,
+   "h6_cm": 9.855,
+   "h24_cm": 16.037,
+   "h60_cm": 24.688
+  },
+  "support_extra:200007766": {
+   "family": "support_extra",
+   "seed": 200007766,
+   "h6_cm": 0.99,
+   "h24_cm": 11.674,
+   "h60_cm": 23.53
+  },
+  "support_extra:200007770": {
+   "family": "support_extra",
+   "seed": 200007770,
+   "h6_cm": 1.043,
+   "h24_cm": 9.716,
+   "h60_cm": 24.005
+  }
+ },
+ "h6_cm": 1.095,
+ "h24_cm": 6.796,
+ "h60_cm": 19.518,
+ "by_family": {
+  "action_3d": {
+   "h6_cm": 0.052,
+   "h24_cm": 1.226,
+   "h60_cm": 3.729
+  },
+  "action_multi": {
+   "h6_cm": 0.051,
+   "h24_cm": 0.628,
+   "h60_cm": 3.409
+  },
+  "action_scale": {
+   "h6_cm": 0.057,
+   "h24_cm": 1.779,
+   "h60_cm": 5.359
+  },
+  "density_stress": {
+   "h6_cm": 0.559,
+   "h24_cm": 4.086,
+   "h60_cm": 14.208
+  },
+  "gravity_double": {
+   "h6_cm": 2.944,
+   "h24_cm": 16.257,
+   "h60_cm": 46.744
+  },
+  "gravity_half": {
+   "h6_cm": 0.392,
+   "h24_cm": 5.217,
+   "h60_cm": 17.106
+  },
+  "gravity_tilt15": {
+   "h6_cm": 1.618,
+   "h24_cm": 10.237,
+   "h60_cm": 37.685
+  },
+  "gravity_zero": {
+   "h6_cm": 0.139,
+   "h24_cm": 1.028,
+   "h60_cm": 3.718
+  },
+  "material_high_friction": {
+   "h6_cm": 1.093,
+   "h24_cm": 8.673,
+   "h60_cm": 25.633
+  },
+  "material_high_restitution": {
+   "h6_cm": 0.941,
+   "h24_cm": 6.192,
+   "h60_cm": 24.715
+  },
+  "material_low_friction": {
+   "h6_cm": 1.992,
+   "h24_cm": 12.579,
+   "h60_cm": 30.072
+  },
+  "material_low_restitution": {
+   "h6_cm": 1.617,
+   "h24_cm": 9.126,
+   "h60_cm": 24.364
+  },
+  "material_wide_mass": {
+   "h6_cm": 1.059,
+   "h24_cm": 7.034,
+   "h60_cm": 16.328
+  },
+  "support_extra": {
+   "h6_cm": 2.815,
+   "h24_cm": 11.076,
+   "h60_cm": 20.185
+  }
+ }
+}

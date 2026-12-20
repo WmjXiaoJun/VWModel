@@ -270,3 +270,10 @@ $env:PYTHONPATH = (Get-Location).Path
   v12 OOD 18.24→19.44（+6.6%）、class OOD 12.79→12.15（−5.0%，soccer/basketball 未变）。
 - **不替换 best_v12**；说明简单上采样新数据在 400 步 stageB 预算下挤掉旧精度且没学会新轴。
   后续需：stage1 阶段混入 / 更低 LR 课程 / adapter 或分域 head / 逐轴 gate，而不是直接把新数据重复塞进 stageB。
+
+**MIX1 stageA→stageB 也试了（NO-GO）**：从 `best_v11` 起在 mix1 上跑原 stageA（500 步 h4→16），
+冻结 10.542→10.562（+0.18%），**class OOD 14.53→11.36（−21.8% 正信号）**，v12 OOD 18.68→19.87（+6.4%）。
+再从 mix1_stageA 跑 stageB（400 步）：冻结 9.881→10.199（+3.23%）、h120 11.231（+5.59%）、
+v12 OOD 19.52（+7.0%）、class OOD 11.60（−9.3%）。
+→ 两阶段都混入仍不敌 best_v12；**class 数据有效，v12 hard axes 需单独干预**（按轴分组/adapter/更长课程）。
+详见 `runs/MIX1_STAGEA_2026-12-20.md`。

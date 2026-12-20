@@ -28,6 +28,7 @@ runs/*
 !runs/core_bench_frozen.json
 !runs/bench_fast_*.json
 !runs/bench_heldout_*.json
+!runs/bench_ensemble_*.json
 !runs/compare_*.json
 !runs/core_bench_stride2_*.json
 !runs/verification_report.json

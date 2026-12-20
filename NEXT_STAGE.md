@@ -309,3 +309,7 @@ v12 OOD 19.52（+7.0%）、class OOD 11.60（−9.3%）。
   LoRA 路由 **8.734**（−18.5%）、specialist 路由 **8.485**（−20.8%）；通用仍用 best_v12。
   `vwmodel/api.py::RoutedWorldModel`；ball-only LoRA 失败（17.36/20.87 基本没动）；
   详见 `runs/ROUTING_2026-12-20.md`。
+- **停课重置后续训**：固定 best 的最终课程 `h30/p.15`、lr5e-6 100 步 → frozen 9.956（+0.76%，
+  远小于重置课程的 +2.4%），但仍无提升；mix1 固定 h30 10.046；v12-only 10.666 / v12 heldout 17.785；
+  soup 最好 9.854（−0.27%，CI 含0）；3-model ensemble 9.849（−0.32%，未逐集CI）。
+  → **均不升级 best**；详见 `runs/POSTTRAIN_2026-12-20.md`。

@@ -1,0 +1,9 @@
+{
+ "ckpts": [
+  "runs/loop/best_v12/ckpt_final.pt",
+  "runs/p5_acted4_stageB/ckpt_final.pt",
+  "runs/soups/soup_post_v11_h30_s1_25.pt"
+ ],
+ "horizon": 60,
+ "h60_cm": 9.849
+}

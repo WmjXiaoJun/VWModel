@@ -1,0 +1,7 @@
+{
+ "ckpts": [
+  "runs/loop/best_v12/ckpt_final.pt"
+ ],
+ "horizon": 60,
+ "h60_cm": 9.881
+}

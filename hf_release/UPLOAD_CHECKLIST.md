@@ -1,41 +1,30 @@
-# Hugging Face 发布检查清单（2026-12-20，开源版）
+# Hugging Face 发布记录（2026-12-21，已公开）
 
-状态：**Apache-2.0 已选定并添加 LICENSE；GitHub repo 已转 public；HF 账号尚未注册/上传**。
+- **HF model repo**：https://huggingface.co/xiaojun666/entia-3s2
+- **GitHub repo**：https://github.com/WmjXiaoJun/VWModel （public，Apache-2.0）
+- **GitHub Release v0.1.0**：https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0
+- HF repo visibility：public；HF API 验证 `private=False`、`license=apache-2.0`
+- HF commit：`15298a13d716…`；90 个文件（89 个发布文件 + `.gitattributes`）
+- 远端权重 LFS sha256 与本地一致：
+  - `entia_3s2.pt` = `9abc42ec6523021ed1f945133a222dc09efb33a93de439f11ba5fd9795b9683b`
+  - `entia_3s2_classjoint.pt` = `664f64a04a59c3f9cf06b48c7f48b6f7d4d73926e8eb883e08e245d131e3083f`
 
-## 已完成
+## 包含内容
 
-- [x] **LICENSE = Apache-2.0**：根目录 `LICENSE`、`hf_release/LICENSE`，模型卡 YAML `license: apache-2.0`。
-- [x] GitHub `https://github.com/WmjXiaoJun/VWModel` 转为 public。
-- [x] 发布包 `hf_release/`：主模型 `entia_3s2.pt` + 单模型 `entia_3s2_classjoint.pt`、
-  `config.json`、`eval_results.json`、`code/vwmodel` 快照、`inference_example.py`、`requirements.txt`、
-  `docs/`、`demo/`、`MANIFEST.json`。
-- [x] 发布包 standalone 推理已测：`pos shape (1, 30, 5, 3)`（bundled code + weight）。
-- [x] checkpoints sha256：main `9abc42ec…b9683b`、classjoint `664f64a0…3083f`。
-- [x] secret scan：tracked 文件中未发现 HF/GitHub/API key 或私钥模式；`data/` 未提交，`_scratch/` 被忽略。
-- [x] GitHub Release **v0.1.0**（prerelease）已发布，附 `entia_3s2.pt` + `entia_3s2_classjoint.pt`：
-  https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0
+`README.md`（model card）、`LICENSE`（Apache-2.0）、`config.json`、`eval_results.json`、
+`entia_3s2.pt`、`entia_3s2_classjoint.pt`、`inference_example.py`、`requirements.txt`、
+`code/vwmodel` 源码快照、`docs/`（verification/heldout/JEPA/YOLO/3DGS 等）、`demo/`（静态 dashboard）、
+`runs/`（dashboard 的文档相对路径）、`MANIFEST.json`。
 
-## 还需要你本人做（我无法代做）
+## 上传方式（复现）
 
-1. **用 GitHub 登录注册 HF 账号**：打开 https://huggingface.co/join ，
-   点 **Sign up with GitHub** → 授权 GitHub（OAuth）→ 填 HF username（可用 `WmjXiaoJun`，若占用可加后缀）与邮箱接受条款。
-   这一步需要你的 GitHub 登录/2FA + 邮箱验证；我无法代替你输入凭证/验证码。
-2. **创建访问 token**：HF → Settings → Access Tokens → New token（**Write**）。本机设置：
-   ```powershell
-   $env:HF_TOKEN="hf_..."   # 只在本地设，不要贴聊天/git
-   ```
-3. **上传**：
-   ```powershell
-   $env:PYTHONPATH=$PWD.Path
-   .\.venv\Scripts\python.exe tools\publish_to_hf.py --repo-id <你的HF账号>/entia-3s2 --private
-   # 检查 https://huggingface.co/<账号>/entia-3s2 后，再去掉 --private 公开（或直接 API 改 public）
-   ```
-   或者手动 `huggingface_hub.upload_folder`。
+```powershell
+$env:HF_TOKEN="hf_..."            # 仅本地；不要提交/贴聊天
+$env:HF_HUB_DISABLE_XET="1"       # 本机 Xet 被代理拦截；禁用 Xet 走普通 HTTP
+.\.venv\Scripts\python.exe tools\publish_to_hf.py --repo-id xiaojun666/entia-3s2 --private
+# 检查后公开：
+.\.venv\Scripts\python.exe -c "from huggingface_hub import HfApi; HfApi().update_repo_settings('xiaojun666/entia-3s2', private=False, repo_type='model')"
+```
 
-## 上传前最后一眼
-
-- [ ] HF repo id 用 `<账号>/entia-3s2` 或 `<账号>/ENTIA-3s2`（不要与 GitHub 自动混）。
-- [ ] `hf_release/README.md` 状态已改 research preview（已是）。
-- [ ] README 的模型卡已写明：state-only、非通用物理引擎、无像素/3DGS、无 JEPA 对比、9.881 是 frozen72。
-- [ ] 公开 HF repo optional: HF **Space** 单独建一个，把 `hf_release/demo/` 当静态页面（model repo 不渲染 HTML）。
-- [ ] 可选：把 GitHub repo 的 `LICENSE` 也同步在 GitHub About 里设置 Apache-2.0。
+已验证：匿名访问 https://huggingface.co/xiaojun666/entia-3s2 返回 200；
+公开 API `https://huggingface.co/api/models/xiaojun666/entia-3s2` 返回 id/private=false/license=apache-2.0。

@@ -11,6 +11,8 @@
 **GitHub Release v0.1.0（research preview）**：[github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0](https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0) ·
 `hf_release/` 是 Hugging Face 发布目录（Apache-2.0）。
 
+**Hugging Face 模型**：https://huggingface.co/xiaojun666/entia-3s2 （public，Apache-2.0）
+
 **当前最佳：ENTIA-3s2**（`runs/loop/best_v12/ckpt_final.pt`，2026-12-19，stride=2）
 · 4 种形状（box / sphere / cylinder / capsule）· schema v1.1 · 9.4 万集语料
 · 15 个场景族（含家具 / 台阶 / 货架 / 悬空平台）· 1.69 M 参数

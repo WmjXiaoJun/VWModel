@@ -1,6 +1,9 @@
 # Hugging Face 发布记录（2026-12-21，已公开）
 
 - **HF model repo**：https://huggingface.co/xiaojun666/entia-3s2
+- **v0.2 (2026-12-21 22:42)**：已上传 `entia_3s2_soup.pt`（sha256 `28ce0440…7b161`）与更新后的
+  model card/config/eval/docs；HF repo 93 files，HF commit `b179998ad95e`。新的 best_v13 = soup_s4。
+- **GitHub Release v0.2.0**：https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.2.0
 - **GitHub repo**：https://github.com/WmjXiaoJun/VWModel （public，Apache-2.0）
 - **GitHub Release v0.1.0**：https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0
 - HF repo visibility：public；HF API 验证 `private=False`、`license=apache-2.0`

@@ -8,7 +8,8 @@
 包含当前最佳成绩、Model Zoo、class 路由交互、4 个 heldout class 场景的 GT vs base/specialist 回放。
 也可以 `python -m http.server 8000 --directory demo` 后访问 `http://127.0.0.1:8000/`。
 
-**GitHub Release v0.1.0（research preview）**：[github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0](https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0) ·
+**GitHub Release v0.2.0（当前，research preview）**：[github.com/WmjXiaoJun/VWModel/releases/tag/v0.2.0](https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.2.0) ·
+上一版 v0.1.0：[releases/tag/v0.1.0](https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0) ·
 `hf_release/` 是 Hugging Face 发布目录（Apache-2.0）。
 
 **Hugging Face 模型**：https://huggingface.co/xiaojun666/entia-3s2 （public，Apache-2.0）

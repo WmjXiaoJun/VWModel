@@ -12,6 +12,8 @@
 - [x] 发布包 standalone 推理已测：`pos shape (1, 30, 5, 3)`（bundled code + weight）。
 - [x] checkpoints sha256：main `9abc42ec…b9683b`、classjoint `664f64a0…3083f`。
 - [x] secret scan：tracked 文件中未发现 HF/GitHub/API key 或私钥模式；`data/` 未提交，`_scratch/` 被忽略。
+- [x] GitHub Release **v0.1.0**（prerelease）已发布，附 `entia_3s2.pt` + `entia_3s2_classjoint.pt`：
+  https://github.com/WmjXiaoJun/VWModel/releases/tag/v0.1.0
 
 ## 还需要你本人做（我无法代做）
 

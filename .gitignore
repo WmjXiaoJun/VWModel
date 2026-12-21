@@ -44,6 +44,10 @@ runs/loop/best_v11/*
 runs/loop/best_v12/*
 !runs/loop/best_v12/ckpt_final.pt
 !runs/loop/best_v12/score.json
+!runs/loop/best_v13/
+runs/loop/best_v13/*
+!runs/loop/best_v13/ckpt_final.pt
+!runs/loop/best_v13/score.json
 !runs/class_stageB/
 runs/class_stageB/*
 !runs/class_stageB/ckpt_final.pt

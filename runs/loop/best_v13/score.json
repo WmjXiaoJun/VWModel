@@ -1,0 +1,86 @@
+{
+ "name": "ENTIA-3s2-soup (best_v13): average of best_v12 + acted4 stageB + h30-p.15 + h30-p0",
+ "base": "runs/loop/best_v12/ckpt_final.pt",
+ "stride": 2,
+ "path": "runs\\loop\\best_v13\\ckpt_final.pt",
+ "sha256": "28ce0440408be956e036c95c9b215874d0e9bcf2b1adafd1b7965bbc6ed7b161",
+ "composition": {
+  "best_v12": "runs/loop/best_v12/ckpt_final.pt",
+  "acted4": "runs/p5_acted4_stageB/ckpt_final.pt",
+  "h30_p15": "runs/post_v11_h30_s1/ckpt_final.pt",
+  "h30_p0": "runs/post_v11_h30_p0_s1/ckpt_final.pt",
+  "weights": "equal 1/4 each"
+ },
+ "frozen_h60_full_windows": {
+  "baseline_best_v12": {
+   "h6_cm": 0.675,
+   "h24_cm": 3.249,
+   "h60_cm": 9.881
+  },
+  "candidate": {
+   "h6_cm": 0.676,
+   "h24_cm": 3.245,
+   "h60_cm": 9.814
+  },
+  "h60_pct": -0.6736022963203414,
+  "h60_ci95_pct": [
+   -1.0809756550121676,
+   -0.26651358801460373
+  ],
+  "wins_h60": 54,
+  "losses_h60": 18
+ },
+ "frozen_h120_early_matched_even_grid": {
+  "baseline_best_v12": {
+   "h6_cm": 0.345,
+   "h24_cm": 2.481,
+   "h60_cm": 10.636,
+   "h120_cm": 22.968
+  },
+  "candidate": {
+   "h6_cm": 0.343,
+   "h24_cm": 2.49,
+   "h60_cm": 10.573,
+   "h120_cm": 22.82
+  },
+  "h60_pct": -0.5976592441314876,
+  "h60_ci95_pct": [
+   -1.3387168803153753,
+   0.16897225330723364
+  ],
+  "h120_pct": -0.642211044336749,
+  "h120_ci95_pct": [
+   -1.7341724004058854,
+   0.48626321461096567
+  ]
+ },
+ "independent_audit_matched_even_grid_102_scenes": {
+  "baseline_best_v12": {
+   "h6_cm": 0.491,
+   "h24_cm": 3.432,
+   "h60_cm": 13.453,
+   "h120_cm": 30.304
+  },
+  "candidate": {
+   "h6_cm": 0.488,
+   "h24_cm": 3.412,
+   "h60_cm": 13.327,
+   "h120_cm": 29.953
+  },
+  "h60_pct": -0.9383273491523347,
+  "h60_ci95_pct": [
+   -2.03953385331457,
+   0.10365799002935693
+  ],
+  "h120_pct": -1.15617913804692,
+  "h120_ci95_pct": [
+   -2.1658906934001343,
+   -0.20718017106029096
+  ]
+ },
+ "heldout_v12_168_h60": 16.653,
+ "heldout_class_111_h60": 10.752,
+ "hard_contract": "15/15 PASS",
+ "verification_report": "runs/VERIFICATION_SOUP_S4.md",
+ "note": "Small but paired-significant improvement over best_v12 on frozen h60 (CI excludes 0) and audit h120; h24/class/v12 slices roughly flat/slightly worse. Model soup, no extra gradient steps beyond component checkpoints. Not a universal physics engine."
+}

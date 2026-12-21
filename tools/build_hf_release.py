@@ -25,6 +25,8 @@ def main():
     shutil.copyfile(ROOT / "runs/loop/best_v12/ckpt_final.pt", OUT / "entia_3s2.pt")
     shutil.copyfile(ROOT / "runs/joint_class_v11_s2/ckpt_final.pt",
                     OUT / "entia_3s2_classjoint.pt")
+    shutil.copyfile(ROOT / "runs/loop/best_v13/ckpt_final.pt",
+                    OUT / "entia_3s2_soup.pt")
     # code snapshot
     if (OUT / "code/vwmodel").exists():
         shutil.rmtree(OUT / "code/vwmodel")
@@ -34,7 +36,7 @@ def main():
     shutil.copyfile(ROOT / "LICENSE", OUT / "LICENSE")
     shutil.copyfile(ROOT / "LICENSE", OUT / "code/LICENSE")
     # docs (also under runs/ because dashboard links to ../runs/…)
-    docs = ["VERIFICATION_STRIDE2.md", "HELDOUT_AUDIT_2026-12-20.md",
+    docs = ["VERIFICATION_STRIDE2.md", "VERIFICATION_SOUP_S4.md", "HELDOUT_AUDIT_2026-12-20.md",
             "JOINT_SINGLEMODEL_2026-12-20.md", "ROUTING_2026-12-20.md",
             "LORA_2026-12-20.md", "POSTTRAIN_2026-12-20.md",
             "JEPA_VS_ENTIA.md", "3DGS_TO_ENTIA.md", "YOLO_TO_ENTIA.md",
@@ -60,6 +62,8 @@ def main():
     v1 = json.loads((ROOT / "runs/bench_heldout_joint_class_v11_s2_v12.json").read_text())
     evalr = {
         "model": "ENTIA-3s2 (best_v12)",
+        "version": "0.2.0",
+        "current_best": "entia_3s2_soup.pt",
         "architecture": {"params": 1691911, "d": 128, "layers": 4, "heads": 8,
                          "inducing": 32, "stride": 2, "schema": "1.1"},
         "checkpoint": {"file": "entia_3s2.pt", "sha256": sha(OUT / "entia_3s2.pt")},
@@ -86,6 +90,7 @@ def main():
             "heldout_v12_168": {k: v1[k] for k in ("h6_cm", "h24_cm", "h60_cm")},
             "heldout_class_111": {k: c1[k] for k in ("h6_cm", "h24_cm", "h60_cm")},
         },
+        "soup_s4": json.loads((ROOT / "runs/loop/best_v13/score.json").read_text(encoding="utf-8")),
         "caveats": ["frozen72 is easier than audit/OOD", "not SOTA", "no JEPA head-to-head",
                     "no image/pixel input", "v12/class pilots were not used for main checkpoint"],
     }
@@ -100,7 +105,9 @@ def main():
         "output": ["pos", "quat", "linvel", "angvel", "contact_logit", "dv", "dw"],
         "requires_code_snapshot": True, "license": "Apache-2.0",
         "checkpoints": {"entia_3s2.pt": evalr["checkpoint"]["sha256"],
-                        "entia_3s2_classjoint.pt": evalr["classjoint"]["checkpoint"]["sha256"]},
+                        "entia_3s2_classjoint.pt": evalr["classjoint"]["checkpoint"]["sha256"],
+                        "entia_3s2_soup.pt": sha(OUT / "entia_3s2_soup.pt")},
+        "current_best": "entia_3s2_soup.pt",
     }
     (OUT / "config.json").write_text(json.dumps(config, indent=1), encoding="utf-8")
     (OUT / "requirements.txt").write_text(
@@ -126,7 +133,8 @@ def main():
         'if __name__ == "__main__":\n    main()\n', encoding="utf-8")
     # checksums for files that matter
     man = {}
-    for f in ["entia_3s2.pt", "entia_3s2_classjoint.pt", "config.json", "eval_results.json",
+    for f in ["entia_3s2.pt", "entia_3s2_classjoint.pt", "entia_3s2_soup.pt",
+              "config.json", "eval_results.json",
               "README.md", "requirements.txt", "inference_example.py"]:
         p = OUT / f
         if p.exists():

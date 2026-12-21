@@ -323,3 +323,13 @@ v12 OOD 19.52（+7.0%）、class OOD 11.60（−9.3%）。
   class×50（`joint_class_v11_s1`）→ 10.094 / 9.050。
 - 结论：**可以训练到一个模型下**；s2 是单模型均衡候选（不是新通用最佳；通用仍 best_v12 9.881）。
   详见 `runs/JOINT_SINGLEMODEL_2026-12-20.md`。
+
+### 8.8 best_v13 — 四路 model soup（2026-12-21，小幅显著提升）
+
+- 组件（等权 1/4）：best_v12 + p5_acted4_stageB + post_v11_h30_s1 (9.956) + post_v11_h30_p0_s1 (9.944)
+  → `runs/loop/best_v13/ckpt_final.pt`（`runs/soups/soup_s4.pt`，sha256 `28ce0440…7b161`）。
+- frozen horizon60 h60 **9.814 vs 9.881（−0.67%，CI [−1.08,−0.27]%，54胜18负）**；
+  frozen h120 early h60 10.573、h120 22.820；audit102 h60 13.327、h120 29.953；**15/15 hard PASS**。
+  audit h120 CI [−2.17,−0.21]%，audit h60 CI 含0；h24/v12 heldout/class heldout 大概持平或略差
+  （v12 16.653、class 10.752）。→ 小改进，**best_v13 成为新 best**；best_v12 留作上一版。
+- 证据：`runs/VERIFICATION_SOUP_S4.md`、`runs/loop/best_v13/score.json`、`compare_soup_s4_*.json`。

@@ -21,6 +21,13 @@ contact logits. It does **not** take pixels; it is not a JEPA-style latent predi
 This checkpoint (`ENTIA-3s2`, internal name `best_v12`) advances **2 physics frames per call**
 (1/30 s), so 30 calls = 1 second at 60 Hz.
 
+**Current best — v0.2 (2026-12-21): `entia_3s2_soup.pt`** (internal `best_v13`). Equal-weight model
+soup of four near-best checkpoints: `best_v12`, `p5_acted4_stageB`, `post_v11_h30_s1`, `post_v11_h30_p0_s1`.
+It improves frozen h60 to **9.814 cm** (−0.67% vs best_v12, paired 95% CI [−1.08, −0.27]%, 54 wins / 18 losses),
+frozen h120 early to 10.573/22.820, audit102 to 13.327/29.953; **15/15 hard contracts PASS**.
+This is a small improvement (<1%); h24/v12/class slices roughly flat or slightly worse. `entia_3s2.pt`
+(v0.1) is kept as the previous stable model. See `eval_results.json` → `soup_s4`.
+
 | | |
 |---|---:|
 | parameters | 1,691,911 |
@@ -35,7 +42,8 @@ This checkpoint (`ENTIA-3s2`, internal name `best_v12`) advances **2 physics fra
 
 | file | description |
 |---|---|
-| `entia_3s2.pt` | **main checkpoint** — best general model (`best_v12`), sha256 `9abc42ec…b9683b` |
+| `entia_3s2_soup.pt` | **current best v0.2** — equal-weight soup, sha256 `28ce0440…7b161` |
+| `entia_3s2.pt` | previous v0.1 best (`best_v12`), sha256 `9abc42ec…b9683b` |
 | `entia_3s2_classjoint.pt` | optional single-model class-joint variant, sha256 `664f64a0…3083f` |
 | `config.json` | machine-readable model/schema summary |
 | `eval_results.json` | evaluation numbers and protocol |
@@ -152,7 +160,7 @@ training scenes.
 
 ## Evidence
 
-Bundled docs: `docs/VERIFICATION_STRIDE2.md`, `docs/HELDOUT_AUDIT_2026-12-20.md`,
+Bundled docs: `docs/VERIFICATION_STRIDE2.md`, `docs/VERIFICATION_SOUP_S4.md`, `docs/HELDOUT_AUDIT_2026-12-20.md`,
 `docs/JOINT_SINGLEMODEL_2026-12-20.md`, `docs/ROUTING_2026-12-20.md`,
 `docs/LORA_2026-12-20.md`, `docs/POSTTRAIN_2026-12-20.md`,
 `docs/JEPA_VS_ENTIA.md`, `docs/3DGS_TO_ENTIA.md`, `docs/YOLO_TO_ENTIA.md`,

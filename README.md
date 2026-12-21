@@ -13,7 +13,13 @@
 
 **Hugging Face 模型**：https://huggingface.co/xiaojun666/entia-3s2 （public，Apache-2.0）
 
-**当前最佳：ENTIA-3s2**（`runs/loop/best_v12/ckpt_final.pt`，2026-12-19，stride=2）
+**当前最佳（2026-12-21）：ENTIA-3s2-soup**（`runs/loop/best_v13/ckpt_final.pt`，stride=2）
+· 四个近 best checkpoint 等权平均：best_v12 + p5_acted4_stageB + post_v11_h30_s1 + post_v11_h30_p0_s1
+· frozen h60 **9.814** vs 9.881（**−0.67%**，CI [−1.08,−0.27]%，54 胜 18 负）；h120 early h60 10.573 / h120 22.820
+· audit102 h60 13.327 / h120 29.953；15/15 hard contracts PASS；v12 heldout 16.653、class heldout 10.752
+· 这是小幅真实改进（<1%），h24/v12/class 基本持平或略差；上一版 best_v12 保留。
+
+**上一版最佳：ENTIA-3s2**（`runs/loop/best_v12/ckpt_final.pt`，2026-12-19，stride=2）
 · 4 种形状（box / sphere / cylinder / capsule）· schema v1.1 · 9.4 万集语料
 · 15 个场景族（含家具 / 台阶 / 货架 / 悬空平台）· 1.69 M 参数
 · **每次前向推进 2 个物理帧（1/30 s）；30 次调用 = 1 秒**，`world.stride == 2`

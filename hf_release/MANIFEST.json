@@ -7,17 +7,21 @@
   "bytes": 6806922,
   "sha256": "664f64a04a59c3f9cf06b48c7f48b6f7d4d73926e8eb883e08e245d131e3083f"
  },
+ "entia_3s2_soup.pt": {
+  "bytes": 6804493,
+  "sha256": "28ce0440408be956e036c95c9b215874d0e9bcf2b1adafd1b7965bbc6ed7b161"
+ },
  "config.json": {
-  "bytes": 809,
-  "sha256": "8ce80a83d45d5fffcb81a824132263ba73ba599a1a00ddb4d8cce609369afcfa"
+  "bytes": 940,
+  "sha256": "a09a8c311dba46b16a50e4cfeb2f46461202953aedd5a3596623b8030ff71043"
  },
  "eval_results.json": {
-  "bytes": 2860,
-  "sha256": "cb3f663f0da4345c686f06f76d5816657a4619c59b147c8a1595044dc7eb5847"
+  "bytes": 5358,
+  "sha256": "28081c63cba2074ee6411f2d6a2f705a1558c7ea0503eb1fb8426cd36c54c86d"
  },
  "README.md": {
-  "bytes": 8139,
-  "sha256": "818760770fe4820e410fdd558f6f9ee6eaa3b9eab9e2f3343238191e6a9f2611"
+  "bytes": 8856,
+  "sha256": "bd139c9fd2822c64f31032a44701990129e52d8ae95ab7ce02e4539f558a2256"
  },
  "requirements.txt": {
   "bytes": 116,

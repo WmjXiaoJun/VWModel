@@ -1,0 +1,156 @@
+{
+ "metric": "h60_cm",
+ "n_paired": 102,
+ "base_mean": 13.453225490196077,
+ "cand_mean": 13.326990196078434,
+ "diff": -0.126235294117647,
+ "pct": -0.9383273491523347,
+ "ci95": [
+  -0.27438308823529406,
+  0.013945343137254354
+ ],
+ "pct_ci95": [
+  -2.03953385331457,
+  0.10365799002935693
+ ],
+ "wins": 58,
+ "losses": 44,
+ "by_family": [
+  {
+   "family": "avalanche",
+   "n": 6,
+   "base": 21.24,
+   "cand": 21.617,
+   "diff": 0.377,
+   "pct": 1.8
+  },
+  {
+   "family": "billiards",
+   "n": 6,
+   "base": 1.936,
+   "cand": 1.912,
+   "diff": -0.024,
+   "pct": -1.2
+  },
+  {
+   "family": "bowling",
+   "n": 6,
+   "base": 12.473,
+   "cand": 12.943,
+   "diff": 0.47,
+   "pct": 3.8
+  },
+  {
+   "family": "collision",
+   "n": 6,
+   "base": 9.725,
+   "cand": 9.123,
+   "diff": -0.602,
+   "pct": -6.2
+  },
+  {
+   "family": "counterfactual",
+   "n": 6,
+   "base": 14.951,
+   "cand": 15.376,
+   "diff": 0.425,
+   "pct": 2.8
+  },
+  {
+   "family": "domino",
+   "n": 6,
+   "base": 2.226,
+   "cand": 2.001,
+   "diff": -0.225,
+   "pct": -10.1
+  },
+  {
+   "family": "freefall",
+   "n": 6,
+   "base": 16.918,
+   "cand": 16.857,
+   "diff": -0.061,
+   "pct": -0.4
+  },
+  {
+   "family": "furniture",
+   "n": 6,
+   "base": 20.402,
+   "cand": 19.99,
+   "diff": -0.412,
+   "pct": -2.0
+  },
+  {
+   "family": "gap",
+   "n": 6,
+   "base": 16.073,
+   "cand": 16.387,
+   "diff": 0.314,
+   "pct": 2.0
+  },
+  {
+   "family": "ledge",
+   "n": 6,
+   "base": 16.498,
+   "cand": 15.986,
+   "diff": -0.512,
+   "pct": -3.1
+  },
+  {
+   "family": "pile",
+   "n": 6,
+   "base": 14.063,
+   "cand": 14.099,
+   "diff": 0.036,
+   "pct": 0.3
+  },
+  {
+   "family": "ramp",
+   "n": 6,
+   "base": 8.385,
+   "cand": 8.055,
+   "diff": -0.331,
+   "pct": -3.9
+  },
+  {
+   "family": "scatter",
+   "n": 6,
+   "base": 23.649,
+   "cand": 22.949,
+   "diff": -0.701,
+   "pct": -3.0
+  },
+  {
+   "family": "shelf",
+   "n": 6,
+   "base": 13.571,
+   "cand": 13.339,
+   "diff": -0.231,
+   "pct": -1.7
+  },
+  {
+   "family": "stack",
+   "n": 6,
+   "base": 5.031,
+   "cand": 5.073,
+   "diff": 0.042,
+   "pct": 0.8
+  },
+  {
+   "family": "stairs",
+   "n": 6,
+   "base": 10.234,
+   "cand": 9.89,
+   "diff": -0.344,
+   "pct": -3.4
+  },
+  {
+   "family": "table",
+   "n": 6,
+   "base": 21.328,
+   "cand": 20.963,
+   "diff": -0.366,
+   "pct": -1.7
+  }
+ ]
+}
